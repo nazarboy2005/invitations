@@ -181,10 +181,12 @@ function installInvitationSignature(doc: Document, href: string, label: string) 
   style.dataset.fotihaBrandSignatureStyle = "";
   style.textContent = `
     [data-fotiha-brand-signature] {
-      display:flex; min-height:38px; align-items:center; justify-content:center;
-      box-sizing:border-box; padding:6px 12px; position:relative; z-index:20;
+      display:flex; align-items:center; justify-content:center;
+      box-sizing:border-box; padding:0 12px;
+      position:static !important; inset:auto !important;
       background:transparent; pointer-events:none;
     }
+    [data-fotiha-brand-signature][hidden] { display:none !important; }
     [data-fotiha-brand-signature] a {
       display:inline-flex; min-height:24px; align-items:center; justify-content:center;
       gap:5px; box-sizing:border-box; padding:3px 8px; border:1px solid rgba(255,255,255,.24);
@@ -214,17 +216,49 @@ function installInvitationSignature(doc: Document, href: string, label: string) 
   link.append(icon, text);
   host.append(link);
 
-  const findRoot = () => doc.querySelector<HTMLElement>("main") ?? doc.body;
+  const waitingForOpen = () => {
+    if (doc.documentElement.classList.contains("is-locked") || doc.body.classList.contains("is-locked"))
+      return true;
+    const width = doc.defaultView?.innerWidth ?? 0;
+    const height = doc.defaultView?.innerHeight ?? 0;
+    const selector = '[class*="intro"],[class*="splash"],[class*="gate"],[class*="envelope"],[data-landing-screenshot-id],[data-invitation-gate],[data-open-invitation]';
+    for (const overlay of doc.querySelectorAll<HTMLElement>(selector)) {
+      const view = doc.defaultView;
+      if (!view) continue;
+      const style = view.getComputedStyle(overlay);
+      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.05)
+        continue;
+      if (style.position !== "fixed" && style.position !== "absolute") continue;
+      const rect = overlay.getBoundingClientRect();
+      if (rect.width < width * 0.9 || rect.height < height * 0.8 || rect.top > 4 || rect.left > 4)
+        continue;
+      if (overlay.matches("button,[role='button'],[onclick]") || overlay.querySelector("button,[role='button'],[onclick]"))
+        return true;
+    }
+    return false;
+  };
+
+  const findRoot = () => {
+    const main = doc.querySelector<HTMLElement>("main");
+    const sections = main?.querySelectorAll<HTMLElement>("section");
+    return (sections?.item(sections.length - 1) as HTMLElement | null) ?? main ?? doc.body;
+  };
   const place = () => {
     if (!doc.body) return;
     const root = findRoot();
     if (host.parentElement !== root || root.lastElementChild !== host) root.append(host);
+    host.hidden = waitingForOpen();
   };
   place();
   const observer = new MutationObserver(place);
   observer.observe(doc.body, { childList: true, subtree: true });
+  const gateTimer = doc.defaultView?.setInterval(() => {
+    host.hidden = waitingForOpen();
+    if (!host.hidden) doc.defaultView?.clearInterval(gateTimer);
+  }, 150);
   return () => {
     observer.disconnect();
+    if (gateTimer !== undefined) doc.defaultView?.clearInterval(gateTimer);
     host.remove();
     style.remove();
   };
