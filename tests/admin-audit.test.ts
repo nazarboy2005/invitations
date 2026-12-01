@@ -8,7 +8,11 @@ let actor: string;
 before(async () => {
   db = new PGlite();
   // Isolate the new audit schema from unrelated template publication migrations.
-  for (const name of ["0001_foundation.sql", "0151_admin_audit_log.sql"])
+  for (const name of [
+    "0001_foundation.sql",
+    "0151_admin_audit_log.sql",
+    "0244_admin_music_delete_audit.sql",
+  ])
     await db.exec(
       await readFile(
         new URL("../packages/database/migrations/" + name, import.meta.url),
@@ -82,4 +86,18 @@ test("audit history stores structured before/after values and creation time", as
   assert.deepEqual(result.rows[0].previous_values, { priceMinor: 15000000 });
   assert.deepEqual(result.rows[0].new_values, { priceMinor: 25000000 });
   assert.ok(Number.isFinite(new Date(result.rows[0].created_at).getTime()));
+});
+
+test("admin audit schema accepts permanent music deletion", async () => {
+  await db.query(
+    "INSERT INTO admin_audit_log(actor_id,action,target_id,new_values) VALUES($1,'music.delete','music-1',$2)",
+    [actor, JSON.stringify({ deleted: true })],
+  );
+  const {
+    rows: [row],
+  } = await db.query<{ action: string; new_values: { deleted: boolean } }>(
+    "SELECT action,new_values FROM admin_audit_log WHERE target_id='music-1'",
+  );
+  assert.equal(row.action, "music.delete");
+  assert.deepEqual(row.new_values, { deleted: true });
 });

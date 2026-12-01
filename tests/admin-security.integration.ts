@@ -438,6 +438,30 @@ test("catalog audio protects prepare, byte upload and completion, then records l
       await db`SELECT action,new_values FROM admin_audit_log WHERE target_id=${trackId} ORDER BY created_at`;
     assert.equal(audit.length, 2);
     assert.equal(audit[1].new_values.active, false);
+    const deleted = await code(
+      await request(`/api/admin/music/${trackId}`, "admin", undefined, {
+        method: "DELETE",
+      }),
+      200,
+    );
+    assert.equal(deleted.deleted, true);
+    assert.equal(deleted.retainedForInvitations, false);
+    assert.equal(
+      (await db`SELECT id FROM catalog_music_tracks WHERE id=${trackId}`)
+        .length,
+      0,
+    );
+    assert.equal(
+      (await db`SELECT id FROM media_assets WHERE id=${assetId}`).length,
+      0,
+    );
+    const [cleanupJob] = await db`
+      SELECT status FROM jobs WHERE idempotency_key=${`admin-music-delete:${assetId}`}`;
+    assert.equal(cleanupJob.status, "completed");
+    const deleteAudit =
+      await db`SELECT action,new_values FROM admin_audit_log WHERE target_id=${trackId} ORDER BY created_at DESC LIMIT 1`;
+    assert.equal(deleteAudit[0].action, "music.delete");
+    assert.equal(deleteAudit[0].new_values.deleted, true);
   }
 });
 test("reauthentication is browser-bound, same-identity, single-use and rotates the session", async () => {
