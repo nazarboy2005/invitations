@@ -131,21 +131,28 @@ export function AdminMusicLibrary() {
     setError("");
     setNotice("");
     try {
-      const contentType =
-        file.type ||
-        (
-          { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" } as Record<
-            string,
-            string
-          >
-        )[file.name.split(".").pop()?.toLowerCase() ?? ""];
-      if (
-        !contentType ||
-        !["audio/mpeg", "audio/wav", "audio/mp4", "audio/x-m4a"].includes(
-          contentType,
-        )
-      )
-        throw new Error("MP3, WAV yoki M4A audio fayl tanlang.");
+      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const extensionMime: Record<string, string> = {
+        mp3: "audio/mpeg",
+        wav: "audio/wav",
+        m4a: "audio/mp4",
+        mp4: "audio/mp4",
+        aac: "audio/aac",
+        ogg: "audio/ogg",
+        oga: "audio/ogg",
+        opus: "audio/opus",
+        flac: "audio/flac",
+        aiff: "audio/aiff",
+        aif: "audio/aiff",
+        wma: "audio/x-ms-wma",
+        weba: "audio/webm",
+      };
+      const reportedType = file.type.split(";")[0].trim().toLowerCase();
+      const contentType = reportedType.startsWith("audio/")
+        ? reportedType
+        : extensionMime[extension];
+      if (!contentType)
+        throw new Error("Audio formatidagi musiqa faylini tanlang.");
       if (file.size < 16 || file.size > 15 * 1024 * 1024)
         throw new Error("Audio fayl 15 MB dan kichik bo‘lishi kerak.");
 
@@ -263,12 +270,15 @@ export function AdminMusicLibrary() {
               required
               name="audio"
               type="file"
-              accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a"
+              accept="audio/*,.mp3,.wav,.m4a,.mp4,.aac,.ogg,.oga,.opus,.flac,.aiff,.aif,.wma,.weba"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               disabled={busy}
               style={{ ...fieldStyle, padding: 8 }}
             />
-            <small className="muted">MP3, WAV yoki M4A · 15 MB gacha</small>
+            <small className="muted">
+              MP3, M4A, WAV, AAC, OGG, FLAC va boshqa audio formatlar · 15 MB ·
+              15 daqiqagacha · MP3 ga aylantiriladi
+            </small>
           </label>
           <button className="button" disabled={busy || !file || !title.trim()}>
             {busy ? "Yuklanmoqda…" : "Musiqa qo‘shish"}

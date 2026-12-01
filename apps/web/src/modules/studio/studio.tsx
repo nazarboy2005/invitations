@@ -1586,15 +1586,32 @@ export function Studio({
       mp3: "audio/mpeg",
       m4a: "audio/mp4",
       wav: "audio/wav",
+      mp4: "audio/mp4",
+      aac: "audio/aac",
+      ogg: "audio/ogg",
+      oga: "audio/ogg",
+      opus: "audio/opus",
+      flac: "audio/flac",
+      aiff: "audio/aiff",
+      aif: "audio/aiff",
+      wma: "audio/x-ms-wma",
+      weba: "audio/webm",
       jpg: "image/jpeg",
       jpeg: "image/jpeg",
       png: "image/png",
       webp: "image/webp",
     };
+    const reportedType = file.type.split(";")[0].trim().toLowerCase();
+    const extensionType =
+      mimeFallback[file.name.split(".").pop()?.toLowerCase() ?? ""] || "";
     const detectedType =
-      file.type.split(";")[0] ||
-      mimeFallback[file.name.split(".").pop()?.toLowerCase() ?? ""] ||
-      "";
+      kind === "audio"
+        ? reportedType.startsWith("audio/")
+          ? reportedType
+          : extensionType
+        : reportedType.startsWith("image/")
+          ? reportedType
+          : extensionType;
     const contentType =
       (
         {
@@ -1606,13 +1623,10 @@ export function Studio({
     if (
       (kind === "image" &&
         !["image/jpeg", "image/png", "image/webp"].includes(contentType)) ||
-      (kind !== "image" &&
-        !["audio/mpeg", "audio/wav", "audio/mp4", "audio/x-m4a"].includes(
-          contentType,
-        ))
+      (kind !== "image" && !contentType.startsWith("audio/"))
     ) {
       setError(
-        "Rasm uchun JPG, PNG yoki WebP; musiqa uchun MP3, WAV yoki M4A tanlang.",
+        "Rasm uchun JPG, PNG yoki WebP; musiqa uchun audio fayl tanlang.",
       );
       return;
     }
@@ -3672,11 +3686,11 @@ export function Studio({
                         <Music2 size={20} />
                         <span>
                           {uploading ? "Yuklanmoqda…" : "O‘z musiqangizni yuklang"}
-                          <small>MP3, WAV yoki M4A · 15 MB gacha</small>
+                          <small>MP3, M4A, WAV, AAC, OGG, FLAC va boshqa audio formatlar · MP3 ga aylantiriladi</small>
                         </span>
                         <input
                           type="file"
-                          accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a"
+                          accept="audio/*,.mp4,.mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.aiff,.aif,.wma,.weba"
                           disabled={uploading}
                           onChange={(event) => {
                             const file = event.target.files?.[0];

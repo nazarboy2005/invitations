@@ -55,14 +55,13 @@ const inputSchema = z
       .int()
       .min(16)
       .max(15 * 1024 * 1024),
-    contentType: z.enum([
-      "image/png",
-      "image/jpeg",
-      "image/webp",
-      "audio/mpeg",
-      "audio/wav",
-      "audio/mp4",
-      "audio/x-m4a",
+    contentType: z.union([
+      z.enum(["image/png", "image/jpeg", "image/webp"]),
+      z
+        .string()
+        .trim()
+        .max(100)
+        .regex(/^audio\/[a-z0-9][a-z0-9.+-]*$/i),
     ]),
     kind: z.enum(["image", "audio"]),
     draftId: z.uuid().optional(),
@@ -129,15 +128,14 @@ export async function POST(request: Request) {
       );
     // Keep expiry cleanup bounded; storage errors must not prevent a normal upload.
     await cleanupAbandonedMedia(user.id).catch(() => {});
-    const extension = {
-      "image/png": "png",
-      "image/jpeg": "jpg",
-      "image/webp": "webp",
-      "audio/mpeg": "mp3",
-      "audio/wav": "wav",
-      "audio/mp4": "m4a",
-      "audio/x-m4a": "m4a",
-    }[input.contentType];
+    const extension =
+      input.kind === "audio"
+        ? "audio"
+        : {
+            "image/png": "png",
+            "image/jpeg": "jpg",
+            "image/webp": "webp",
+          }[input.contentType];
     const id = randomUUID(),
       key = mediaObjectKey(
         input.catalog

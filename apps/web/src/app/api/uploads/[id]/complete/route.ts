@@ -109,10 +109,13 @@ export async function POST(
           exceptId: id,
         });
         const sealedKey = verifiedMediaKey(asset.object_key);
-        writtenKey = sealedKey;
-        await putMedia(sealedKey, validated.content, validated.mime);
+        const finalKey = validated.mime.startsWith("audio/")
+          ? sealedKey.replace(/\.[^./]+$/, `.${validated.extension}`)
+          : sealedKey;
+        writtenKey = finalKey;
+        await putMedia(finalKey, validated.content, validated.mime);
         originalKey = asset.object_key;
-        await tx`UPDATE media_assets SET status='ready',object_key=${sealedKey},size_bytes=${validated.content.length} WHERE id=${id} AND owner_id=${user.id}`;
+        await tx`UPDATE media_assets SET status='ready',object_key=${finalKey},size_bytes=${validated.content.length},mime_type=${validated.mime} WHERE id=${id} AND owner_id=${user.id}`;
         // A signed PUT can recreate the original until its URL expires. Delete
         // again after that window, including when the client abandons the page.
         await tx`INSERT INTO jobs(type,payload,idempotency_key,available_at)

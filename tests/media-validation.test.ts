@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import ffmpegPath from "ffmpeg-static";
 import {
   normalizeReceipt,
   validateCreatorMedia,
@@ -112,14 +116,53 @@ test("audio requires a parsable audio stream rather than an ID3/RIFF prefix", as
   header.write("data", 36);
   header.writeUInt32LE(samples.length, 40);
   const wav = Buffer.concat([header, samples]);
-  assert.deepEqual((await validateCreatorMedia(wav, "audio/wav")).content, wav);
+  const normalizedWav = await validateCreatorMedia(wav, "audio/wav");
+  assert.equal(normalizedWav.mime, "audio/mpeg");
+  assert.equal(normalizedWav.extension, "mp3");
+  assert.notDeepEqual(normalizedWav.content, wav);
   const mp3 = await readFile(
     "apps/web/public/music/catalog/emotional-piano.mp3",
   );
-  assert.deepEqual(
-    (await validateCreatorMedia(mp3, "audio/mpeg")).content,
-    mp3,
-  );
+  const normalizedMp3 = await validateCreatorMedia(mp3, "audio/mpeg");
+  assert.equal(normalizedMp3.mime, "audio/mpeg");
+  assert.equal(normalizedMp3.extension, "mp3");
+});
+
+test("common audio containers normalize to the same MP3 playback format", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "fotiha-audio-fixture-"));
+  try {
+    for (const [extension, codec, mime] of [
+      ["m4a", "aac", "audio/mp4"],
+      ["aac", "aac", "audio/aac"],
+      ["ogg", "libvorbis", "audio/ogg"],
+      ["opus", "libopus", "audio/opus"],
+      ["flac", "flac", "audio/flac"],
+    ] as const) {
+      const file = path.join(directory, `sample.${extension}`);
+      execFileSync(
+        ffmpegPath!,
+        [
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=frequency=440:duration=1",
+          "-c:a",
+          codec,
+          file,
+        ],
+        { windowsHide: true },
+      );
+      const normalized = await validateCreatorMedia(await readFile(file), mime);
+      assert.equal(normalized.mime, "audio/mpeg", extension);
+      assert.equal(normalized.extension, "mp3", extension);
+      assert.ok(normalized.content.length >= 16, extension);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("PDF overload fails cleanly without starting more workers", async () => {

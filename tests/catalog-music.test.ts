@@ -43,6 +43,8 @@ test("template adapters carry the chosen preview track", () => {
     renderers.length >= 3,
     "the preview must contain the registered renderer families",
   );
+  assert.match(preview, /await warmPreviewMusicLibrary\(true\)/);
+  assert.match(preview, /pickPreviewMusic\(availableMusic, previous\)/);
   for (const [branch, name] of renderers)
     assert.match(
       branch,
@@ -86,5 +88,5 @@ test("all bundled tracks can be selected, consecutive previews avoid repeating, 
     ...uploaded,
     enabled: true,
   });
-  assert.equal(pickPreviewMusic([]).enabled, true);
+  assert.equal(pickPreviewMusic([]).enabled, false);
 });

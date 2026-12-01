@@ -6,9 +6,14 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 const publicAssets = preparePublicAssets();
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
-const pdfRequire = createRequire(
-  createRequire(import.meta.url).resolve("pdf-lib"),
-);
+const appRequire = createRequire(import.meta.url);
+const pdfRequire = createRequire(appRequire.resolve("pdf-lib"));
+const ffmpegBinary = appRequire("ffmpeg-static") as string | null;
+if (!ffmpegBinary) throw new Error("ffmpeg-static binary is unavailable");
+const ffmpegBinaryFile = path
+  .relative(appRoot, ffmpegBinary)
+  .split(path.sep)
+  .join("/");
 const pdfWorkerFiles = [
   "./src/server/pdf-receipt-worker.cjs",
   ...[
@@ -62,8 +67,10 @@ const config: NextConfig = {
     "playwright-core",
     "@sparticuz/chromium",
     "sharp",
+    "ffmpeg-static",
   ],
   outputFileTracingIncludes: {
+    "/api/uploads/*/complete": [ffmpegBinaryFile],
     "/api/services/photos/*": ["./public/images/services/*/*.webp"],
     "/api/public/invitations/*/receipts": pdfWorkerFiles,
     "/api/static-images/preview": [

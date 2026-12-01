@@ -15,6 +15,8 @@ export function pickPreviewMusic(
   previousUrl = "",
   random = Math.random,
 ): Invitation["music"] {
+  if (!tracks.length)
+    return { enabled: false, assetId: null, url: "", filename: "" };
   const available = tracks.filter(
     (track) => track.url && track.url !== previousUrl,
   );
@@ -34,7 +36,7 @@ export function pickPreviewMusic(
 export function catalogPreviewMusic(invitation: Pick<Invitation, "music">) {
   return {
     ...invitation.music,
-    url: publicAsset(invitation.music.url || DEFAULT_INVITATION_MUSIC.url),
+    url: publicAsset(invitation.music.url),
   };
 }
 

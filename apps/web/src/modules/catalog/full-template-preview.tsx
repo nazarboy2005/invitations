@@ -16,7 +16,7 @@ import { isInvitateTemplate } from "@/templates/invitate/registry";
 import { isChorloveTemplate } from "@/templates/chorlove/registry";
 import { readBrowserDraft } from "@/modules/studio/draft-storage";
 import { pickPreviewMusic } from "./catalog-music";
-import { previewMusicLibrary, warmPreviewMusicLibrary } from "./preview-music-library";
+import { warmPreviewMusicLibrary } from "./preview-music-library";
 import { InvitationMusicAutoplay } from "./invitation-view-tracker";
 import {
   createTemplatePreviewSample,
@@ -181,10 +181,11 @@ export function FullTemplatePreview({
       setCatalogPreview(!candidateHasContent && !cardPreview && !posterCapture);
       const result = longNames && !candidateHasContent ? createLongNamePreview(resolved) : resolved;
       if (!candidateHasContent && !cardPreview && !posterCapture && !coverCapture) {
-        void warmPreviewMusicLibrary();
         let previous = "";
         try { previous = sessionStorage.getItem("fotiha:preview-music") || ""; } catch {}
-        result.music = pickPreviewMusic(previewMusicLibrary(), previous);
+        const availableMusic = await warmPreviewMusicLibrary(true);
+        if (!active) return;
+        result.music = pickPreviewMusic(availableMusic, previous);
         try { sessionStorage.setItem("fotiha:preview-music", result.music.url); } catch {}
       }
       if (!active) return;
