@@ -22,6 +22,8 @@ const descriptions: Record<string, string> = {
   payments: "To‘lov yozuvlari, summalar va dizayn narxlarini nazorat qiling.",
   analytics:
     "Tasdiqlangan tushumlar va platforma to‘lovlari dinamikasini ko‘ring.",
+  "brand-clicks":
+    "Taklifnomalardagi Fotiha havolasi bosishlarini ko‘ring.",
   broadcasts:
     "Foydalanuvchilarga Telegram orqali xabar tayyorlang va yuborishni kuzating.",
   templates: "Dizaynlar, narxlar va nashr holatini bir joyda boshqaring.",
@@ -37,6 +39,7 @@ const headings: Record<string, string> = {
   invitations: "Taklifnomalar",
   payments: "To‘lovlar registri",
   analytics: "Analytics",
+  "brand-clicks": "Taklifnomadan o‘tishlar",
   broadcasts: "Xabarlar",
   templates: "Dizaynlar",
   categories: "Kategoriyalar",

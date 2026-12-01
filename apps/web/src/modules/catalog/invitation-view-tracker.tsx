@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Locale } from "@taklifnoma/contracts";
 import { installTurnstileFetch } from "@/lib/turnstile-client";
 
 type PlaybackState = {
@@ -172,6 +173,108 @@ function manageInvitationFrames(expectedSource: string) {
   };
 }
 
+function installInvitationSignature(doc: Document, href: string, label: string) {
+  if (!doc.body || !doc.head) return () => {};
+  const existing = doc.querySelector<HTMLElement>("[data-fotiha-brand-signature]");
+  if (existing) return () => {};
+  const style = doc.createElement("style");
+  style.dataset.fotihaBrandSignatureStyle = "";
+  style.textContent = `
+    [data-fotiha-brand-signature] {
+      display:flex; min-height:38px; align-items:center; justify-content:center;
+      box-sizing:border-box; padding:6px 12px; position:relative; z-index:20;
+      background:transparent; pointer-events:none;
+    }
+    [data-fotiha-brand-signature] a {
+      display:inline-flex; min-height:24px; align-items:center; justify-content:center;
+      gap:5px; box-sizing:border-box; padding:3px 8px; border:1px solid rgba(255,255,255,.24);
+      border-radius:999px; color:#fff; background:rgba(22,19,21,.28);
+      box-shadow:0 1px 7px rgba(0,0,0,.12); backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px); font:500 11px/1.2 Arial,"Segoe UI",sans-serif;
+      letter-spacing:.01em; text-shadow:0 1px 3px rgba(0,0,0,.4); text-decoration:none;
+      pointer-events:auto;
+    }
+    [data-fotiha-brand-signature] a:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+    [data-fotiha-brand-signature] svg { flex:none; }
+  `;
+  doc.head.append(style);
+  const host = doc.createElement("div");
+  host.dataset.fotihaBrandSignature = "";
+  const link = doc.createElement("a");
+  link.href = href;
+  link.referrerPolicy = "same-origin";
+  const icon = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [attribute, value] of Object.entries({ width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(attribute, value);
+  const heart = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+  heart.setAttribute("d", "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z");
+  icon.append(heart);
+  const text = doc.createElement("span");
+  text.textContent = label;
+  link.append(icon, text);
+  host.append(link);
+
+  const findRoot = () => doc.querySelector<HTMLElement>("main") ?? doc.body;
+  const place = () => {
+    if (!doc.body) return;
+    const root = findRoot();
+    if (host.parentElement !== root || root.lastElementChild !== host) root.append(host);
+  };
+  place();
+  const observer = new MutationObserver(place);
+  observer.observe(doc.body, { childList: true, subtree: true });
+  return () => {
+    observer.disconnect();
+    host.remove();
+    style.remove();
+  };
+}
+
+function manageInvitationSignatures(href: string, label: string) {
+  if (!href.startsWith("/")) return () => {};
+  const cleanups = new Map<HTMLIFrameElement, { doc: Document; cleanup: () => void }>();
+  const scan = () => {
+    for (const frame of document.querySelectorAll("iframe")) {
+      try {
+        const doc = frame.contentDocument;
+        if (
+          !doc?.body ||
+          new URL(doc.URL).origin !== location.origin ||
+          !new URL(doc.URL).pathname.startsWith("/templates/")
+        ) continue;
+        const current = cleanups.get(frame);
+        if (current?.doc === doc && doc.querySelector("[data-fotiha-brand-signature]"))
+          continue;
+        current?.cleanup();
+        cleanups.set(frame, {
+          doc,
+          cleanup: installInvitationSignature(doc, href, label),
+        });
+      } catch { /* Ignore non-template or cross-origin frames. */ }
+    }
+  };
+  scan();
+  const observer = new MutationObserver(scan);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  // Some captured template runtimes replace their document body after opening
+  // the invitation. The parent cannot observe mutations inside a replaced body.
+  const timer = window.setInterval(scan, 750);
+  const onLoad = (event: Event) => {
+    const frame = event.target;
+    if (!(frame instanceof HTMLIFrameElement)) return;
+    cleanups.get(frame)?.cleanup();
+    cleanups.delete(frame);
+    scan();
+  };
+  document.addEventListener("load", onLoad, true);
+  return () => {
+    observer.disconnect();
+    window.clearInterval(timer);
+    document.removeEventListener("load", onLoad, true);
+    for (const item of cleanups.values()) item.cleanup();
+    cleanups.clear();
+  };
+}
+
 export function InvitationMusicAutoplay({ musicUrl }: { musicUrl?: string }) {
   useEffect(() => {
     if (!musicUrl) return;
@@ -189,12 +292,19 @@ export function InvitationMusicAutoplay({ musicUrl }: { musicUrl?: string }) {
 
 export function InvitationViewTracker({
   invitationId,
+  brandHref,
+  locale,
   musicUrl,
 }: {
   invitationId: string;
+  brandHref: string;
+  locale: Locale;
   musicUrl?: string;
 }) {
   const sent = useRef(false);
+  const [framesReady, setFramesReady] = useState(false);
+
+  useEffect(() => setFramesReady(true), []);
 
   useEffect(() => installTurnstileFetch(window, window.location.href), []);
 
@@ -227,9 +337,22 @@ export function InvitationViewTracker({
     });
   }, [invitationId]);
 
+  useEffect(() => {
+    if (!framesReady) return;
+    const cleanup = manageInvitationSignatures(brandHref, signatureText[locale]);
+    return cleanup;
+  }, [brandHref, framesReady, locale]);
+
   return (
     <>
       <InvitationMusicAutoplay musicUrl={musicUrl} />
     </>
   );
 }
+
+const signatureText: Record<Locale, string> = {
+  "uz-Latn": "Fotiha.uz bilan yaratildi",
+  "uz-Cyrl": "Fotiha.uz билан яратилди",
+  en: "Created with Fotiha.uz",
+  ru: "Создано с Fotiha.uz",
+};

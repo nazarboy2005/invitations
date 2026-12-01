@@ -27,6 +27,8 @@ import {
 } from "@/server/payment-analytics";
 import { AdminPaymentAnalytics } from "@/modules/admin/admin-analytics-payments";
 import { AdminServices } from "@/modules/admin/admin-services";
+import { AdminBrandClicks } from "@/modules/admin/admin-brand-clicks";
+import { getBrandClickAnalytics } from "@/server/brand-click-analytics";
 import { listAdminServices } from "@/server/admin-services";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -65,6 +67,7 @@ export default async function AdminPage({
     "requests",
     "payments",
     "analytics",
+    "brand-clicks",
     "broadcasts",
     "templates",
     "services",
@@ -113,6 +116,17 @@ export default async function AdminPage({
             )
               ? (query.period as PaymentAnalyticsPeriod)
               : "month",
+            query.from,
+            query.to,
+          )}
+        />
+      )}
+      {view === "brand-clicks" && (
+        <AdminBrandClicks
+          data={await getBrandClickAnalytics(
+            paymentAnalyticsPeriods.includes(query.period as PaymentAnalyticsPeriod)
+              ? (query.period as PaymentAnalyticsPeriod)
+              : "30days",
             query.from,
             query.to,
           )}

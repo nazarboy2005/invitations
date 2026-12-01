@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ExternalLink,
   FileHeart,
+  HeartHandshake,
   History,
   LayoutGrid,
   ListFilter,
@@ -74,6 +75,14 @@ export function AdminSidebarNavigation({ view }: { view: string }) {
             >
               <Wallet size={16} strokeWidth={1.7} aria-hidden="true" />
               To‘lovlar
+            </Link>
+            <Link
+              href="/admin?view=brand-clicks&period=30days"
+              prefetch={false}
+              aria-current={view === "brand-clicks" ? "page" : undefined}
+            >
+              <HeartHandshake size={16} strokeWidth={1.7} aria-hidden="true" />
+              Taklifnomadan o‘tishlar
             </Link>
           </div>
         )}

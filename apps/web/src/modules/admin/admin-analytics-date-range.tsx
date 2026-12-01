@@ -44,11 +44,12 @@ function displayDate(value: string) {
 }
 
 export function AdminAnalyticsDateRange({
-  period, from, to,
+  period, from, to, view = "analytics",
 }: {
   period: PaymentAnalyticsPeriod;
   from: string;
   to: string;
+  view?: "analytics" | "brand-clicks";
 }) {
   const router = useRouter();
   const today = useMemo(tashkentToday, []);
@@ -63,13 +64,13 @@ export function AdminAnalyticsDateRange({
   const label = activePreset?.label ?? `${displayDate(from)} – ${displayDate(to)}`;
 
   function choosePreset(nextPeriod: Exclude<PaymentAnalyticsPeriod, "custom">) {
-    router.push(`/admin?view=analytics&period=${nextPeriod}`);
+    router.push(`/admin?view=${view}&period=${nextPeriod}`);
     setOpen(false);
   }
 
   function applyRange() {
     if (!range?.from || !range.to) return;
-    router.push(`/admin?view=analytics&period=custom&from=${dateKey(range.from)}&to=${dateKey(range.to)}`);
+    router.push(`/admin?view=${view}&period=custom&from=${dateKey(range.from)}&to=${dateKey(range.to)}`);
     setOpen(false);
   }
 

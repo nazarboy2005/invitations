@@ -8,6 +8,7 @@ import { applyOptionalFeatureVisibility } from "@taklifnoma/contracts/capabiliti
 import { getPublishedInvitation } from "@/server/invitations";
 import { publicInvitationUrl } from "@/server/publication";
 import { invitationShareMetadata } from "@/modules/catalog/invitation-share";
+import { invitationBrandClickUrl } from "@/server/brand-click-signature";
 import { resolveGuest } from "@/server/public";
 import { AnorInvitation } from "@/templates/anor";
 import { WedivoPulauSehati } from "@/templates/kongillar-oroli/renderer";
@@ -74,6 +75,7 @@ export default async function InvitationPage({
 }: Props) {
   const { slug } = await params;
   if (!/^[0-9A-Za-z]{6}$/.test(slug)) notFound();
+  const brandHref = invitationBrandClickUrl(slug);
   const query = await searchParams;
   const result = await loadPublishedInvitation(slug);
   if (!result || !templateById(result.invitation.templateId)) notFound();
@@ -92,7 +94,7 @@ export default async function InvitationPage({
   if (invitation.templateId === "baxt-darvozasi")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <OltinDarvozaInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -105,7 +107,7 @@ export default async function InvitationPage({
   if (invitation.templateId === "gulli-darvoza")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <GulliDarvozaInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -118,40 +120,40 @@ export default async function InvitationPage({
   if (invitation.templateId === "ming-bir-kecha")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <MingBirKechaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} />
       </>
     );
   if (invitation.templateId === "shisha-bog")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><ShishaBogInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><ShishaBogInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "kapadokiya-tongi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><KapadokiyaTongiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><KapadokiyaTongiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "buxoro-ravogi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><BuxoroRavoqInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><BuxoroRavoqInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "jannat-bogi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><JannatBogiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><JannatBogiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "tojmahal-darvozasi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TojmahalOltinDarvozasiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TojmahalOltinDarvozasiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "samarqand-peshtoqi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><SamarqandPeshtoqInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><SamarqandPeshtoqInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "andalus-darvozasi")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <AndalusDarvozasiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} />
       </>
     );
   if (invitation.templateId === "zarrin-doppi")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <ZarrinDoppiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} />
       </>
     );
   if (invitation.templateId === "anor")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <AnorInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -162,55 +164,55 @@ export default async function InvitationPage({
       </>
     );
   if (invitation.templateId === "kongillar-oroli")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><WedivoPulauSehati invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><WedivoPulauSehati invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "fayzli-xonadon")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaFayzliXonadonInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaFayzliXonadonInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "ertak")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaErtak invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaErtak invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "gulbog")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaGulbog invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaGulbog invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "zarrin-gullar")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaZarrinGullar invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaZarrinGullar invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "toglar-bagrida")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><ToglarBagridaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><ToglarBagridaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "oltin-yol")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaOltinYol invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaOltinYol invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "osmon")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaOsmonInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaOsmonInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "parilar-ertagi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaParilarErtagiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaParilarErtagiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "qogoz-ertagi")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaQogozErtagiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaQogozErtagiInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "sakura-guli")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><SakuraGuliInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><SakuraGuliInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "sharlar")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaSharlarInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaSharlarInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "yulduzli-tun")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaYulduzliTun invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaYulduzliTun invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "terrakota")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTerracottaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTerracottaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "uchrashuv")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaUchrashuv invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaUchrashuv invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "umr-bahori")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaYubileySahifasi invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaYubileySahifasi invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "baraka")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaBarakali invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaBarakali invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "zarhal-sahifa")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaZarhalSahifaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaZarhalSahifaInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "tungi-saroy")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TungiSaroyInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TungiSaroyInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "tovus")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTovus invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTovus invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "tort-fasl")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTortFasl invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaTortFasl invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} /></>;
   if (invitation.templateId === "asalari")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaAsalari invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} preview={false} silentPlayback={false} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><TakliflaAsalari invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} preview={false} silentPlayback={false} /></>;
   if (invitation.templateId === "muhrli-maktub")
-    return <><InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><MuhrliMaktubInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} preview={false} silentPlayback={false} /></>;
+    return <><InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} /><MuhrliMaktubInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} preview={false} silentPlayback={false} /></>;
   if (isMarxabaTemplate(invitation.templateId))
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <MarxabaInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -224,7 +226,7 @@ export default async function InvitationPage({
   if (isInvitateTemplate(invitation.templateId))
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <InvitateInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -238,7 +240,7 @@ export default async function InvitationPage({
   if (isChorloveTemplate(invitation.templateId))
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <ChorloveInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -253,7 +255,7 @@ export default async function InvitationPage({
   if (invitation.templateId === "baxmal-saroy")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <VelvetRoyaleInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -266,7 +268,7 @@ export default async function InvitationPage({
   if (invitation.templateId === "zaytun")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <OliveManorInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -279,7 +281,7 @@ export default async function InvitationPage({
   if (invitation.templateId === "islomiy")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <IslamicEditionInvitation
           invitation={invitation}
           invitationId={result.id}
@@ -292,14 +294,14 @@ export default async function InvitationPage({
   if (invitation.templateId === "oq-qora-lavha")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <MonochromeEditorialInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} />
       </>
     );
   if (invitation.templateId === "xatna")
     return (
       <>
-        <InvitationViewTracker invitationId={result.id} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
+        <InvitationViewTracker invitationId={result.id} brandHref={brandHref} locale={locale} musicUrl={invitation.music.enabled ? invitation.music.url : ""} />
         <XatnaEditionInvitation invitation={invitation} invitationId={result.id} locale={locale} guestName={guestName} guestToken={query.g} />
       </>
     );
