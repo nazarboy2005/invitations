@@ -41,6 +41,7 @@ export default async function AdminPage({
     q?: string;
     page?: string;
     status?: string;
+    format?: "web" | "image" | "";
     userId?: string;
     invitationId?: string;
     period?: string;
@@ -56,6 +57,7 @@ export default async function AdminPage({
     page: query.page,
     status: query.status,
     userId: query.userId,
+    format: query.format,
   };
   const view = [
     "users",

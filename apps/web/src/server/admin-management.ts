@@ -26,6 +26,7 @@ export function managementQuery(filters: ManagementFilters) {
       page: z.coerce.number().int().min(1).max(10000).default(1),
       status: z.string().max(30).default(""),
       userId: z.union([z.uuid(), z.literal("")]).default(""),
+      format: z.enum(["", "web", "image"]).default(""),
     })
     .parse(filters);
   return {
@@ -80,10 +81,10 @@ export async function listAdminInvitations(
   await requireAdmin();
   const q = managementQuery(filters),
     db = getDb();
-  const predicate = db`i.status<>'deleted' AND (${q.status}='' OR i.status=${q.status}) AND (${q.userId}='' OR i.owner_id::text=${q.userId}) AND (i.id::text=${q.q} OR coalesce(i.slug,'') ILIKE ${q.search} OR u.display_name ILIKE ${q.search} OR (i.data->'content'->(i.data->>'defaultLocale')->'people')::text ILIKE ${q.search})`;
+  const predicate = db`(${q.status}='' OR i.status=${q.status}) AND (${q.userId}='' OR i.owner_id::text=${q.userId}) AND (${q.format}='' OR coalesce(t.format,'web')=${q.format}) AND (i.id::text=${q.q} OR coalesce(i.slug,'') ILIKE ${q.search} OR u.display_name ILIKE ${q.search} OR (i.data->'content'->(i.data->>'defaultLocale')->'people')::text ILIKE ${q.search})`;
   const [rows, [count]] = await Promise.all([
-    db`SELECT i.id,i.owner_id,u.display_name,i.template_id,coalesce(t.name,'Dizayn tanlanmagan') AS template_name,i.data->>'eventType' AS event_type,i.data->>'startsAt' AS starts_at,i.data->'content'->(i.data->>'defaultLocale')->'people' AS people,i.status,i.slug,i.identity_locked_at,i.created_at,i.updated_at FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate} ORDER BY i.updated_at DESC,i.id DESC LIMIT 20 OFFSET ${q.offset}`,
-    db`SELECT count(*)::int AS total FROM invitations i JOIN users u ON u.id=i.owner_id WHERE ${predicate}`,
+    db`SELECT i.id,i.owner_id,u.display_name,i.template_id,coalesce(t.name,'Dizayn tanlanmagan') AS template_name,coalesce(t.format,'web') AS format,i.data->>'eventType' AS event_type,i.data->>'startsAt' AS starts_at,i.data->'content'->(i.data->>'defaultLocale')->'people' AS people,i.status,i.slug,i.identity_locked_at,i.created_at,i.updated_at FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate} ORDER BY i.updated_at DESC,i.id DESC LIMIT 20 OFFSET ${q.offset}`,
+    db`SELECT count(*)::int AS total FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate}`,
   ]);
   return result(
     rows.map((row) => ({
@@ -92,6 +93,7 @@ export async function listAdminInvitations(
       ownerName: row.display_name,
       templateId: row.template_id ?? "",
       templateName: row.template_name,
+      format: row.format === "image" ? "image" : "web",
       people: Array.isArray(row.people) ? row.people.join(" & ") : "",
       eventType: row.event_type ?? "",
       startsAt: row.starts_at ?? "",

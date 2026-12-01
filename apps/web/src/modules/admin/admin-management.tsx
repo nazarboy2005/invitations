@@ -63,10 +63,12 @@ function Filters({
   view,
   filters,
   statuses,
+  formats,
 }: {
   view: string;
   filters: ManagementFilters;
   statuses?: Array<[string, string]>;
+  formats?: boolean;
 }) {
   return (
     <form className={styles.toolbar} action="/admin">
@@ -86,6 +88,16 @@ function Filters({
         />
       </label>
       <div className={styles.inlineActions}>
+        {formats && (
+          <label className={styles.statusFilter}>
+            <span>Taklifnoma turi</span>
+            <select name="format" defaultValue={filters.format ?? ""}>
+              <option value="">Barchasi</option>
+              <option value="image">Rasmli taklifnomalar</option>
+              <option value="web">Veb taklifnomalar</option>
+            </select>
+          </label>
+        )}
         {statuses && (
           <label className={styles.statusFilter}>
             <span>Holat</span>
@@ -100,7 +112,7 @@ function Filters({
           </label>
         )}
         <button className="button secondary">Qidirish</button>
-        {filters.userId && (
+        {(filters.userId || filters.status || filters.format || filters.q) && (
           <Link className="button secondary" href={`/admin?view=${view}`}>
             Filtrni tozalash
           </Link>
@@ -572,9 +584,11 @@ export function AdminInvitations({
       <Filters
         view="invitations"
         filters={filters}
+        formats
         statuses={[
           ["draft", "Qoralama"],
           ["published", "Nashr qilingan"],
+          ["deleted", "O‘chirilgan"],
         ]}
       />
       <Message error={error} notice={notice} />
@@ -596,6 +610,7 @@ export function AdminInvitations({
                     {item.ownerName}
                   </Link>
                   <small>
+                    {item.format === "image" ? "Rasmli" : "Veb"} ·{" "}
                     {item.templateName} ·{" "}
                     {item.startsAt || "Sana belgilanmagan"}
                   </small>
@@ -607,10 +622,14 @@ export function AdminInvitations({
                       : styles.hidden
                   }
                 >
-                  {item.status === "published" ? "Nashr qilingan" : "Qoralama"}
+                  {item.status === "published"
+                    ? "Nashr qilingan"
+                    : item.status === "deleted"
+                      ? "O‘chirilgan"
+                      : "Qoralama"}
                 </span>
               </div>
-              {item.url ? (
+              {item.url && item.status !== "deleted" ? (
                 <div className={styles.linkBar}>
                   <a href={item.url} target="_blank" rel="noopener noreferrer">
                     {item.url}
@@ -633,47 +652,47 @@ export function AdminInvitations({
                     <Copy size={16} aria-hidden="true" />
                   </button>
                 </div>
-              ) : (
+              ) : item.status !== "deleted" ? (
                 <p className={styles.mutedSmall}>
                   Hali umumiy havola yaratilmagan.
                 </p>
-              )}
-              <div className={styles.inlineActions}>
-                <Link
-                  className="button secondary"
-                  href={`/admin/invitations/${item.id}/edit`}
-                >
-                  Tahrirlash
-                </Link>
-                <Link
-                  className="button secondary"
-                  href={`/admin/invitations/${item.id}/activity`}
-                >
-                  Javoblar, tilaklar va cheklar
-                </Link>
-                <Link
-                  className="button secondary"
-                  href={`/admin?view=payments&invitationId=${item.id}`}
-                >
-                  To‘lov qo‘shish
-                </Link>
-                {(item.status === "published" || item.identityLocked) && (
-                  <>
+              ) : null}
+              {item.status !== "deleted" && (
+                <div className={styles.inlineActions}>
+                  <Link
+                    className="button secondary"
+                    href={`/admin/invitations/${item.id}/edit`}
+                  >
+                    Tahrirlash
+                  </Link>
+                  <Link
+                    className="button secondary"
+                    href={`/admin/invitations/${item.id}/activity`}
+                  >
+                    Javoblar, tilaklar va cheklar
+                  </Link>
+                  <Link
+                    className="button secondary"
+                    href={`/admin?view=payments&invitationId=${item.id}`}
+                  >
+                    To‘lov qo‘shish
+                  </Link>
+                  {(item.status === "published" || item.identityLocked) && (
                     <button
                       className="button secondary"
                       onClick={() => open(item, "extend_deadline")}
                     >
                       Muddatni uzaytirish
                     </button>
-                  </>
-                )}
-                <button
-                  className="button secondary"
-                  onClick={() => open(item, "delete")}
-                >
-                  Taklifnomani o‘chirish
-                </button>
-              </div>
+                  )}
+                  <button
+                    className="button secondary"
+                    onClick={() => open(item, "delete")}
+                  >
+                    Taklifnomani o‘chirish
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </div>

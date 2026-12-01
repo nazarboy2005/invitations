@@ -117,6 +117,7 @@ export type AdminInvitation = {
   ownerName: string;
   templateId: string;
   templateName: string;
+  format: "web" | "image";
   people: string;
   eventType: string;
   startsAt: string;
@@ -168,4 +169,5 @@ export type ManagementFilters = {
   page?: string;
   status?: string;
   userId?: string;
+  format?: "web" | "image" | "";
 };
