@@ -202,6 +202,7 @@ function installInvitationSignature(doc: Document, href: string, label: string) 
   host.dataset.fotihaBrandSignature = "";
   const link = doc.createElement("a");
   link.href = href;
+  link.target = "_top";
   link.referrerPolicy = "same-origin";
   const icon = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [attribute, value] of Object.entries({ width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(attribute, value);
@@ -232,15 +233,17 @@ function installInvitationSignature(doc: Document, href: string, label: string) 
 function manageInvitationSignatures(href: string, label: string) {
   if (!href.startsWith("/")) return () => {};
   const cleanups = new Map<HTMLIFrameElement, { doc: Document; cleanup: () => void }>();
+  let directCleanup: (() => void) | undefined;
   const scan = () => {
+    let hasTemplateFrame = false;
     for (const frame of document.querySelectorAll("iframe")) {
       try {
         const doc = frame.contentDocument;
-        if (
-          !doc?.body ||
-          new URL(doc.URL).origin !== location.origin ||
-          !new URL(doc.URL).pathname.startsWith("/templates/")
-        ) continue;
+        const documentUrl = doc?.URL && doc.URL !== "about:blank" ? doc.URL : frame.src;
+        const url = new URL(documentUrl, location.href);
+        if (url.origin !== location.origin || !url.pathname.startsWith("/templates/")) continue;
+        hasTemplateFrame = true;
+        if (!doc?.body) continue;
         const current = cleanups.get(frame);
         if (current?.doc === doc && doc.querySelector("[data-fotiha-brand-signature]"))
           continue;
@@ -250,6 +253,12 @@ function manageInvitationSignatures(href: string, label: string) {
           cleanup: installInvitationSignature(doc, href, label),
         });
       } catch { /* Ignore non-template or cross-origin frames. */ }
+    }
+    if (hasTemplateFrame) {
+      directCleanup?.();
+      directCleanup = undefined;
+    } else if (!directCleanup) {
+      directCleanup = installInvitationSignature(document, href, label);
     }
   };
   scan();
@@ -270,6 +279,7 @@ function manageInvitationSignatures(href: string, label: string) {
     observer.disconnect();
     window.clearInterval(timer);
     document.removeEventListener("load", onLoad, true);
+    directCleanup?.();
     for (const item of cleanups.values()) item.cleanup();
     cleanups.clear();
   };
