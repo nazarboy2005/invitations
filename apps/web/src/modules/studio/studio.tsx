@@ -607,12 +607,6 @@ export function Studio({
       .then(([catalogTracks, assets]) => {
         if (controller.signal.aborted) return;
         setSavedMusic([
-          {
-            id: CATALOG_PREVIEW_MUSIC.id,
-            assetId: null,
-            url: CATALOG_PREVIEW_MUSIC.url,
-            filename: CATALOG_PREVIEW_MUSIC.filename,
-          },
           ...catalogTracks.map((track) => ({ ...track })),
           ...assets.map((asset) => ({ ...asset, assetId: asset.id })),
         ]);

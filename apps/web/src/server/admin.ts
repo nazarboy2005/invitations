@@ -66,6 +66,7 @@ type AdminAction =
   | "category.update"
   | "music.create"
   | "music.update"
+  | "music.delete"
   | "user.suspend"
   | "user.restore"
   | "user.revoke_sessions"

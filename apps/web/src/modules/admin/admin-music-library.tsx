@@ -6,12 +6,14 @@ import { useAdminDirty } from "./admin-navigation-guard";
 
 type Track = {
   id: string;
-  asset_id: string;
+  asset_id: string | null;
   title: string;
   active: boolean;
   position: number;
   original_filename: string;
-  size_bytes: number;
+  size_bytes: number | null;
+  url?: string;
+  source: "bundled" | "uploaded";
 };
 
 const fieldStyle: CSSProperties = {
@@ -82,6 +84,40 @@ export function AdminMusicLibrary() {
       setNotice("Musiqa kutubxonasi yangilandi.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Saqlab bo‘lmadi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteTrack(track: Track) {
+    if (
+      !window.confirm(
+        `“${track.title}” musiqasini kutubxonadan butunlay o‘chirasizmi? Bu amalni ortga qaytarib bo‘lmaydi.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/music/${track.id}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok)
+        throw new Error(data.error?.message ?? "Musiqani o‘chirib bo‘lmadi.");
+      setTracks((current) => current.filter((item) => item.id !== track.id));
+      setNotice(
+        data.source === "bundled"
+          ? "Musiqa katalogdan butunlay olib tashlandi va qayta tanlanmaydi."
+          : data.retainedForInvitations
+            ? "Musiqa kutubxonadan o‘chirildi. Mavjud taklifnomalar uchun audio fayl saqlandi."
+            : "Musiqa va audio fayli butunlay o‘chirildi.",
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Musiqani o‘chirib bo‘lmadi.",
+      );
     } finally {
       setBusy(false);
     }
@@ -188,6 +224,12 @@ export function AdminMusicLibrary() {
           va ro‘yxatdan yoqing yoki yashiring. Shaxsiy yuklangan treklar bu
           yerda ko‘rinmaydi.
         </p>
+        {!loading && !error && (
+          <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>
+            Jami {tracks.length} ta musiqa · Tanlash mumkin:{" "}
+            {tracks.filter((track) => track.active).length} ta
+          </p>
+        )}
       </div>
       {error && (
         <p role="alert" className="inline-note">
@@ -264,19 +306,28 @@ export function AdminMusicLibrary() {
               <div style={{ minWidth: 200, flex: "1 1 auto" }}>
                 <strong>{track.title}</strong>
                 <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                  {track.original_filename} ·{" "}
-                  {Math.max(
-                    1,
-                    Math.round(Number(track.size_bytes) / 1024 / 1024),
-                  )}{" "}
-                  MB
+                  {track.original_filename}
+                  {track.size_bytes != null && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {Math.max(
+                        1,
+                        Math.round(Number(track.size_bytes) / 1024 / 1024),
+                      )}{" "}
+                      MB
+                    </>
+                  )}
+                  {track.source === "bundled" && " · Kutubxonaning ichki treki"}
                 </div>
               </div>
               <audio
                 controls
                 aria-label={`${track.title} audiosi`}
                 preload="none"
-                src={`/api/media/${track.asset_id}`}
+                src={
+                  track.asset_id ? `/api/media/${track.asset_id}` : track.url
+                }
                 style={{ width: "min(100%,300px)" }}
               />
               <button
@@ -286,8 +337,16 @@ export function AdminMusicLibrary() {
                 onClick={() => void updateTrack(track, !track.active)}
               >
                 {track.active
-                  ? "Tanlovdan yashirish"
+                  ? "Foydalanuvchilardan olib tashlash"
                   : "Foydalanuvchilarga ko‘rsatish"}
+              </button>
+              <button
+                className="button secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => void deleteTrack(track)}
+              >
+                Butunlay o‘chirish
               </button>
               <span className="tag">
                 {track.active ? "Tanlash mumkin" : "Yashirilgan"}
