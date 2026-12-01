@@ -13,6 +13,7 @@ import {
   readUploadBytes,
   verifiedMediaKey,
   putMedia,
+  isCatalogMusicKey,
 } from "@/server/storage";
 import { validateCreatorMedia } from "@/server/media-validation";
 import { assertMediaBudget } from "@/server/media-policy";
@@ -50,7 +51,7 @@ export async function POST(
         "ADMIN_CONTEXT_MISMATCH",
         "Fayl tanlangan taklifnomaga tegishli emas.",
       );
-    if (/^(?:(?:local|verified)\/)?platform-music\//.test(upload.object_key))
+    if (isCatalogMusicKey(upload.object_key))
       await requireAdminMutation(request);
     let originalKey: string | undefined;
     const result = await getDb().begin(async (tx) => {

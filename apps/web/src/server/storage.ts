@@ -216,6 +216,10 @@ export function verifiedMediaKey(key: string) {
     : `verified/${key}`;
 }
 
+export function isCatalogMusicKey(key: string) {
+  return /^(?:local\/)?(?:verified\/)?platform-music\//.test(key);
+}
+
 function publicMediaStream(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
   return new ReadableStream<Uint8Array>({

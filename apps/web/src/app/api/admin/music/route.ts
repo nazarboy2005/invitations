@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       SELECT id FROM media_assets
       WHERE id=${input.assetId} AND owner_id=${user.id} AND draft_id IS NULL
         AND status='ready' AND mime_type LIKE 'audio/%'
-        AND (object_key LIKE 'verified/platform-music/%' OR object_key LIKE 'local/platform-music/%') FOR UPDATE`;
+        AND (object_key LIKE 'verified/platform-music/%' OR object_key LIKE 'local/verified/platform-music/%' OR object_key LIKE 'local/platform-music/%') FOR UPDATE`;
       if (!asset)
         throw new ApiError(404, "MUSIC_ASSET_NOT_FOUND", "Audio topilmadi.");
       const [existing] =

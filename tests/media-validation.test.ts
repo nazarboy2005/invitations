@@ -137,6 +137,9 @@ test("common audio containers normalize to the same MP3 playback format", async 
       ["ogg", "libvorbis", "audio/ogg"],
       ["opus", "libopus", "audio/opus"],
       ["flac", "flac", "audio/flac"],
+      ["aiff", "pcm_s16be", "audio/aiff"],
+      ["wma", "wmav2", "audio/x-ms-wma"],
+      ["webm", "libopus", "audio/webm"],
     ] as const) {
       const file = path.join(directory, `sample.${extension}`);
       execFileSync(

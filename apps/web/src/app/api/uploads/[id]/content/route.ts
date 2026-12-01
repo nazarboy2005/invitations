@@ -4,7 +4,7 @@ import { getDb } from "@taklifnoma/database";
 import { authenticatedUser } from "@/server/invitations";
 import { verifySameOrigin } from "@/server/auth";
 import { ApiError, apiError, privateHeaders, readBytes } from "@/server/api";
-import { detectMedia, putMedia } from "@/server/storage";
+import { detectMedia, putMedia, isCatalogMusicKey } from "@/server/storage";
 import { requireAdminMutation } from "@/server/admin";
 import { invitationRequestActor } from "@/server/admin-invitation-access";
 import { enforceRateLimit } from "@/server/rate-limit";
@@ -38,7 +38,7 @@ export async function PUT(
         "ADMIN_CONTEXT_MISMATCH",
         "Fayl tanlangan taklifnomaga tegishli emas.",
       );
-    if (upload.object_key.startsWith("local/platform-music/"))
+    if (isCatalogMusicKey(upload.object_key))
       await requireAdminMutation(request);
     const bytes = await readBytes(request, 15 * 1024 * 1024);
     await getDb().begin(async (tx) => {
@@ -78,14 +78,13 @@ export async function PUT(
           "UPLOAD_FORBIDDEN",
           "Tahrirlash muddati tugagan.",
         );
-      const format = detectMedia(
-        bytes,
-        asset.mime_type.startsWith("image/") ? "image" : "audio",
-      );
+      // Audio containers are decoded and normalized at completion. A small
+      // signature allowlist here would reject valid formats before that step.
+      const image = asset.mime_type.startsWith("image/");
+      const format = image ? detectMedia(bytes, "image") : null;
       if (
         bytes.length !== Number(asset.size_bytes) ||
-        !format ||
-        format.mime !== asset.mime_type
+        (image && (!format || format.mime !== asset.mime_type))
       )
         throw new ApiError(
           400,
