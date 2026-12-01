@@ -13,6 +13,7 @@ This file records durable, user-approved product requirements and a small number
 - User requirement: hide an entire optional section, including its heading, when it has no usable creator content in Studio previews and public invitations. Catalog sample previews may show their ephemeral template sample content.
 - Studio optional sections show their enable switch in the section row, independently of opening the editor. Enabling opens its settings; leaving a feature that requires creator content without usable content turns it back off. Turning a feature off hides it from guests while preserving its authored data.
 - Keep template-native calendar actions, including direct `.ics` downloads. Do not add a shared calendar-provider chooser.
+- User requirement: web invitations, including already-published invitations, show a subtle “♡ Fotiha.uz bilan yaratildi” credit (localized for the invitation language) at the bottom of the template's existing design. It scrolls with the invitation, adds no separate strip or whitespace, and is never fixed to the viewport.
 
 ## Venue and maps
 

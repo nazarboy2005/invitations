@@ -56,7 +56,7 @@ export function LandingHero() {
           <br className={styles.desktopBreak} /> Mehmonlaringizni oson va
           chiroyli tarzda taklif qiling.
         </p>
-        <Link href="/studio" className={styles.create}>
+        <Link href="/templates" className={styles.create}>
           Taklifnoma yaratish{" "}
           <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
         </Link>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Locale } from "@taklifnoma/contracts";
 import { installTurnstileFetch } from "@/lib/turnstile-client";
+import { manageInvitationSignatures } from "./invitation-signature";
 
 type PlaybackState = {
   source: string;
@@ -173,152 +174,6 @@ function manageInvitationFrames(expectedSource: string) {
   };
 }
 
-function installInvitationSignature(doc: Document, href: string, label: string) {
-  if (!doc.body || !doc.head) return () => {};
-  const existing = doc.querySelector<HTMLElement>("[data-fotiha-brand-signature]");
-  if (existing) return () => {};
-  const style = doc.createElement("style");
-  style.dataset.fotihaBrandSignatureStyle = "";
-  style.textContent = `
-    [data-fotiha-brand-signature] {
-      display:flex; align-items:center; justify-content:center;
-      box-sizing:border-box; padding:0 12px;
-      position:static !important; inset:auto !important;
-      background:transparent; pointer-events:none;
-    }
-    [data-fotiha-brand-signature][hidden] { display:none !important; }
-    [data-fotiha-brand-signature] a {
-      display:inline-flex; min-height:24px; align-items:center; justify-content:center;
-      gap:5px; box-sizing:border-box; padding:3px 8px; border:1px solid rgba(255,255,255,.24);
-      border-radius:999px; color:#fff; background:rgba(22,19,21,.28);
-      box-shadow:0 1px 7px rgba(0,0,0,.12); backdrop-filter:blur(6px);
-      -webkit-backdrop-filter:blur(6px); font:500 11px/1.2 Arial,"Segoe UI",sans-serif;
-      letter-spacing:.01em; text-shadow:0 1px 3px rgba(0,0,0,.4); text-decoration:none;
-      pointer-events:auto;
-    }
-    [data-fotiha-brand-signature] a:focus-visible { outline:2px solid #fff; outline-offset:3px; }
-    [data-fotiha-brand-signature] svg { flex:none; }
-  `;
-  doc.head.append(style);
-  const host = doc.createElement("div");
-  host.dataset.fotihaBrandSignature = "";
-  const link = doc.createElement("a");
-  link.href = href;
-  link.target = "_top";
-  link.referrerPolicy = "same-origin";
-  const icon = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-  for (const [attribute, value] of Object.entries({ width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(attribute, value);
-  const heart = doc.createElementNS("http://www.w3.org/2000/svg", "path");
-  heart.setAttribute("d", "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z");
-  icon.append(heart);
-  const text = doc.createElement("span");
-  text.textContent = label;
-  link.append(icon, text);
-  host.append(link);
-
-  const waitingForOpen = () => {
-    if (doc.documentElement.classList.contains("is-locked") || doc.body.classList.contains("is-locked"))
-      return true;
-    const width = doc.defaultView?.innerWidth ?? 0;
-    const height = doc.defaultView?.innerHeight ?? 0;
-    const selector = '[class*="intro"],[class*="splash"],[class*="gate"],[class*="envelope"],[data-landing-screenshot-id],[data-invitation-gate],[data-open-invitation]';
-    for (const overlay of doc.querySelectorAll<HTMLElement>(selector)) {
-      const view = doc.defaultView;
-      if (!view) continue;
-      const style = view.getComputedStyle(overlay);
-      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.05)
-        continue;
-      if (style.position !== "fixed" && style.position !== "absolute") continue;
-      const rect = overlay.getBoundingClientRect();
-      if (rect.width < width * 0.9 || rect.height < height * 0.8 || rect.top > 4 || rect.left > 4)
-        continue;
-      if (overlay.matches("button,[role='button'],[onclick]") || overlay.querySelector("button,[role='button'],[onclick]"))
-        return true;
-    }
-    return false;
-  };
-
-  const findRoot = () => {
-    const main = doc.querySelector<HTMLElement>("main");
-    const sections = main?.querySelectorAll<HTMLElement>("section");
-    return (sections?.item(sections.length - 1) as HTMLElement | null) ?? main ?? doc.body;
-  };
-  const place = () => {
-    if (!doc.body) return;
-    const root = findRoot();
-    if (host.parentElement !== root || root.lastElementChild !== host) root.append(host);
-    host.hidden = waitingForOpen();
-  };
-  place();
-  const observer = new MutationObserver(place);
-  observer.observe(doc.body, { childList: true, subtree: true });
-  const gateTimer = doc.defaultView?.setInterval(() => {
-    host.hidden = waitingForOpen();
-    if (!host.hidden) doc.defaultView?.clearInterval(gateTimer);
-  }, 150);
-  return () => {
-    observer.disconnect();
-    if (gateTimer !== undefined) doc.defaultView?.clearInterval(gateTimer);
-    host.remove();
-    style.remove();
-  };
-}
-
-function manageInvitationSignatures(href: string, label: string) {
-  if (!href.startsWith("/")) return () => {};
-  const cleanups = new Map<HTMLIFrameElement, { doc: Document; cleanup: () => void }>();
-  let directCleanup: (() => void) | undefined;
-  const scan = () => {
-    let hasTemplateFrame = false;
-    for (const frame of document.querySelectorAll("iframe")) {
-      try {
-        const doc = frame.contentDocument;
-        const documentUrl = doc?.URL && doc.URL !== "about:blank" ? doc.URL : frame.src;
-        const url = new URL(documentUrl, location.href);
-        if (url.origin !== location.origin || !url.pathname.startsWith("/templates/")) continue;
-        hasTemplateFrame = true;
-        if (!doc?.body) continue;
-        const current = cleanups.get(frame);
-        if (current?.doc === doc && doc.querySelector("[data-fotiha-brand-signature]"))
-          continue;
-        current?.cleanup();
-        cleanups.set(frame, {
-          doc,
-          cleanup: installInvitationSignature(doc, href, label),
-        });
-      } catch { /* Ignore non-template or cross-origin frames. */ }
-    }
-    if (hasTemplateFrame) {
-      directCleanup?.();
-      directCleanup = undefined;
-    } else if (!directCleanup) {
-      directCleanup = installInvitationSignature(document, href, label);
-    }
-  };
-  scan();
-  const observer = new MutationObserver(scan);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  // Some captured template runtimes replace their document body after opening
-  // the invitation. The parent cannot observe mutations inside a replaced body.
-  const timer = window.setInterval(scan, 750);
-  const onLoad = (event: Event) => {
-    const frame = event.target;
-    if (!(frame instanceof HTMLIFrameElement)) return;
-    cleanups.get(frame)?.cleanup();
-    cleanups.delete(frame);
-    scan();
-  };
-  document.addEventListener("load", onLoad, true);
-  return () => {
-    observer.disconnect();
-    window.clearInterval(timer);
-    document.removeEventListener("load", onLoad, true);
-    directCleanup?.();
-    for (const item of cleanups.values()) item.cleanup();
-    cleanups.clear();
-  };
-}
-
 export function InvitationMusicAutoplay({ musicUrl }: { musicUrl?: string }) {
   useEffect(() => {
     if (!musicUrl) return;
@@ -346,9 +201,6 @@ export function InvitationViewTracker({
   musicUrl?: string;
 }) {
   const sent = useRef(false);
-  const [framesReady, setFramesReady] = useState(false);
-
-  useEffect(() => setFramesReady(true), []);
 
   useEffect(() => installTurnstileFetch(window, window.location.href), []);
 
@@ -382,21 +234,9 @@ export function InvitationViewTracker({
   }, [invitationId]);
 
   useEffect(() => {
-    if (!framesReady) return;
-    const cleanup = manageInvitationSignatures(brandHref, signatureText[locale]);
+    const cleanup = manageInvitationSignatures(brandHref, locale);
     return cleanup;
-  }, [brandHref, framesReady, locale]);
+  }, [brandHref, locale]);
 
-  return (
-    <>
-      <InvitationMusicAutoplay musicUrl={musicUrl} />
-    </>
-  );
+  return <InvitationMusicAutoplay musicUrl={musicUrl} />;
 }
-
-const signatureText: Record<Locale, string> = {
-  "uz-Latn": "Fotiha.uz bilan yaratildi",
-  "uz-Cyrl": "Fotiha.uz билан яратилди",
-  en: "Created with Fotiha.uz",
-  ru: "Создано с Fotiha.uz",
-};

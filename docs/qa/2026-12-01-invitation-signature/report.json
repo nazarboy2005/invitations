@@ -1,0 +1,529 @@
+[
+  {
+    "id": "anor",
+    "before": {
+      "scroll": 9593,
+      "body": 9592.765625
+    },
+    "count": 1,
+    "anchor": "footer.footer",
+    "anchorHeight": 250.953125,
+    "bottomGap": 8,
+    "bottomPadding": "46px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 9593,
+    "body": 9592.765625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "bogi-eram",
+    "before": {
+      "scroll": 9062,
+      "body": 9061.890625
+    },
+    "count": 1,
+    "anchor": "footer.footer",
+    "anchorHeight": 236.796875,
+    "bottomGap": 8,
+    "bottomPadding": "44px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 9062,
+    "body": 9061.890625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "kuzgi-chinor",
+    "before": {
+      "scroll": 7235,
+      "body": 7234.859375
+    },
+    "count": 1,
+    "anchor": "footer#footer.panel.footer",
+    "anchorHeight": 317.3125,
+    "bottomGap": 8,
+    "bottomPadding": "68px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7235,
+    "body": 7234.859375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "orik-guli",
+    "before": {
+      "scroll": 9005,
+      "body": 9004.578125
+    },
+    "count": 1,
+    "anchor": "footer.footer",
+    "anchorHeight": 221.234375,
+    "bottomGap": 8,
+    "bottomPadding": "46px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 9005,
+    "body": 9004.578125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "gulzor",
+    "before": {
+      "scroll": 10143,
+      "body": 10143.09375
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 210,
+    "bottomGap": 8,
+    "bottomPadding": "36px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 10143,
+    "body": 10143.09375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "muhr",
+    "before": {
+      "scroll": 7679,
+      "body": 7679.328125
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 339.046875,
+    "bottomGap": 8,
+    "bottomPadding": "48px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7679,
+    "body": 7679.328125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "bulbul",
+    "before": {
+      "scroll": 7205,
+      "body": 7205.453125
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 292.625,
+    "bottomGap": 8,
+    "bottomPadding": "48px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7205,
+    "body": 7205.453125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "kozgu",
+    "before": {
+      "scroll": 7506,
+      "body": 7505.6875
+    },
+    "count": 1,
+    "anchor": "footer#footer.panel.footer",
+    "anchorHeight": 301.578125,
+    "bottomGap": 8,
+    "bottomPadding": "80px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7506,
+    "body": 7505.6875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "doira",
+    "before": {
+      "scroll": 8173,
+      "body": 8173.28125
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 580,
+    "bottomGap": 8,
+    "bottomPadding": "65px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 8173,
+    "body": 8173.28125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "ganch",
+    "before": {
+      "scroll": 7258,
+      "body": 7257.625
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 264.5,
+    "bottomGap": 8,
+    "bottomPadding": "65px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7258,
+    "body": 7257.625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "shirin-bayram",
+    "before": {
+      "scroll": 6669,
+      "body": 6668.875
+    },
+    "count": 1,
+    "anchor": "footer.footer.is-seen",
+    "anchorHeight": 233.59375,
+    "bottomGap": 8,
+    "bottomPadding": "56px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6669,
+    "body": 6668.875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "oltin-kuz",
+    "before": {
+      "scroll": 7546,
+      "body": 7546.375
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 290,
+    "bottomGap": 8,
+    "bottomPadding": "68px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 7546,
+    "body": 7546.375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "nahor",
+    "before": {
+      "scroll": 8046,
+      "body": 8045.890625
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer",
+    "anchorHeight": 658.3125,
+    "bottomGap": 8,
+    "bottomPadding": "70px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 8046,
+    "body": 8045.890625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "yangi-uy",
+    "before": {
+      "scroll": 6844,
+      "body": 6844.25
+    },
+    "count": 1,
+    "anchor": "footer#footer.footer.is-seen",
+    "anchorHeight": 205.84375,
+    "bottomGap": 8,
+    "bottomPadding": "53px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6844,
+    "body": 6844.25,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "shisha-naqshi",
+    "before": {
+      "scroll": 11239,
+      "body": 11239.359375
+    },
+    "count": 1,
+    "anchor": "footer.relative.bg-[#faf6ee].px-3",
+    "anchorHeight": 655.921875,
+    "bottomGap": 8,
+    "bottomPadding": "24px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 11239,
+    "body": 11239.359375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "sunset",
+    "before": {
+      "scroll": 844,
+      "body": 844
+    },
+    "count": 1,
+    "anchor": "section.relative.flex.min-h-[100dvh]",
+    "anchorHeight": 844,
+    "bottomGap": 8,
+    "bottomPadding": "80px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 844,
+    "body": 844,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "oqqushlar",
+    "before": {
+      "scroll": 844,
+      "body": 844
+    },
+    "count": 1,
+    "anchor": "section.relative.flex.min-h-[100dvh]",
+    "anchorHeight": 844,
+    "bottomGap": 8,
+    "bottomPadding": "80px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 844,
+    "body": 844,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "marvarid",
+    "before": {
+      "scroll": 10541,
+      "body": 10541.171875
+    },
+    "count": 1,
+    "anchor": "footer.relative.px-6.pb-20",
+    "anchorHeight": 513.65625,
+    "bottomGap": 8,
+    "bottomPadding": "80px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 10541,
+    "body": 10541.171875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "muhrli-maktub",
+    "before": {
+      "scroll": 4949,
+      "body": 4949.34375
+    },
+    "count": 1,
+    "anchor": "section",
+    "anchorHeight": 342,
+    "bottomGap": 8,
+    "bottomPadding": "0px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 4949,
+    "body": 4949.34375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "asalari",
+    "before": {
+      "scroll": 6398,
+      "body": 6397.90625
+    },
+    "count": 1,
+    "anchor": "footer.foot",
+    "anchorHeight": 255,
+    "bottomGap": 8,
+    "bottomPadding": "60px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6398,
+    "body": 6397.90625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "oltin-yol",
+    "before": {
+      "scroll": 6507,
+      "body": 6506.5625
+    },
+    "count": 1,
+    "anchor": "footer",
+    "anchorHeight": 347.15625,
+    "bottomGap": 8,
+    "bottomPadding": "56px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6507,
+    "body": 6506.5625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "osmon",
+    "before": {
+      "scroll": 5982,
+      "body": 5981.96875
+    },
+    "count": 1,
+    "anchor": "section",
+    "anchorHeight": 265,
+    "bottomGap": 8,
+    "bottomPadding": "80px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 5982,
+    "body": 5981.96875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "tort-fasl",
+    "before": {
+      "scroll": 5610,
+      "body": 5610.203125
+    },
+    "count": 1,
+    "anchor": "section",
+    "anchorHeight": 263,
+    "bottomGap": 8,
+    "bottomPadding": "46px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 5610,
+    "body": 5610.203125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "zaytun",
+    "before": {
+      "scroll": 10880,
+      "body": 10880.1875
+    },
+    "count": 1,
+    "anchor": "section.section-closing",
+    "anchorHeight": 290,
+    "bottomGap": 8,
+    "bottomPadding": "0px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 10880,
+    "body": 10880.1875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "islomiy",
+    "before": {
+      "scroll": 11370,
+      "body": 11370
+    },
+    "count": 1,
+    "anchor": "section.section-closing",
+    "anchorHeight": 579.453125,
+    "bottomGap": 8,
+    "bottomPadding": "50px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 11370,
+    "body": 11370,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "palov",
+    "before": {
+      "scroll": 3180,
+      "body": 3180.28125
+    },
+    "count": 1,
+    "anchor": "footer.palov-footer",
+    "anchorHeight": 458.453125,
+    "bottomGap": 8,
+    "bottomPadding": "34px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 3180,
+    "body": 3180.28125,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "oq-qora-lavha",
+    "before": {
+      "scroll": 8506,
+      "body": 8506.265625
+    },
+    "count": 1,
+    "anchor": "footer.section-final__footer",
+    "anchorHeight": 66.875,
+    "bottomGap": 9,
+    "bottomPadding": "11px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 8506,
+    "body": 8506.265625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "xatna",
+    "before": {
+      "scroll": 6698,
+      "body": 6698.375
+    },
+    "count": 1,
+    "anchor": "section.section-xatna-closing",
+    "anchorHeight": 517.296875,
+    "bottomGap": 8,
+    "bottomPadding": "48px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6698,
+    "body": 6698.375,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "bulutlar-qasri",
+    "before": {
+      "scroll": 6974,
+      "body": 6973.5625
+    },
+    "count": 1,
+    "anchor": "div.relative.flex.flex-col",
+    "anchorHeight": 920.34375,
+    "bottomGap": 8,
+    "bottomPadding": "0px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 6974,
+    "body": 6973.5625,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "saroy-atirguli",
+    "before": {
+      "scroll": 844,
+      "body": 844
+    },
+    "count": 1,
+    "anchor": "footer.relative.z-20.flex",
+    "anchorHeight": 440.796875,
+    "bottomGap": 8,
+    "bottomPadding": "241.797px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 844,
+    "body": 844,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  },
+  {
+    "id": "baxmal-saroy",
+    "before": {
+      "scroll": 9121,
+      "body": 9120.546875
+    },
+    "count": 1,
+    "anchor": "section.section-closing",
+    "anchorHeight": 314.21875,
+    "bottomGap": 8,
+    "bottomPadding": "70px",
+    "blockers": [],
+    "overlap": [],
+    "scroll": 9121,
+    "body": 9120.546875,
+    "label": "♡Fotiha.uz bilan yaratildi"
+  }
+]

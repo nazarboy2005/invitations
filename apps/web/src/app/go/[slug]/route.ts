@@ -3,6 +3,7 @@ import { getDb } from "@taklifnoma/database";
 import { ApiError } from "@/server/api";
 import { clientAddress, enforceRateLimit } from "@/server/rate-limit";
 import { verifyInvitationBrandClick } from "@/server/brand-click-signature";
+import { isTemplateDocument } from "@/lib/public-asset";
 
 export const runtime = "nodejs";
 
@@ -26,8 +27,7 @@ function cameFromInvitation(request: Request, slug: string) {
     const fetchSite = request.headers.get("sec-fetch-site");
     const fetchMode = request.headers.get("sec-fetch-mode");
     const fetchDestination = request.headers.get("sec-fetch-dest");
-    return source.origin === destination.origin &&
-      source.pathname.startsWith("/templates/") &&
+    return isTemplateDocument(source.href, destination.origin) &&
       fetchSite === "same-origin" &&
       fetchMode === "navigate" &&
       fetchDestination === "document" &&
