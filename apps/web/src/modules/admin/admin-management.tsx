@@ -579,6 +579,14 @@ export function AdminInvitations({
     setReason("");
     setError("");
   };
+  const invitationStatus = (item: AdminInvitation) => {
+    if (item.status === "deleted") return "O‘chirilgan";
+    if (item.status === "published") return "Nashr qilingan";
+    if (item.format === "image" && item.imageExportedAt) return "Rasm tayyor";
+    if (item.format === "image" && item.imagePaymentReceived)
+      return "To‘lov qilingan · rasm olinmagan";
+    return "Qoralama";
+  };
   return (
     <>
       <Filters
@@ -617,16 +625,13 @@ export function AdminInvitations({
                 </div>
                 <span
                   className={
-                    item.status === "published"
+                    item.status === "published" ||
+                    (item.format === "image" && !!item.imageExportedAt)
                       ? styles.published
                       : styles.hidden
                   }
                 >
-                  {item.status === "published"
-                    ? "Nashr qilingan"
-                    : item.status === "deleted"
-                      ? "O‘chirilgan"
-                      : "Qoralama"}
+                  {invitationStatus(item)}
                 </span>
               </div>
               {item.url && item.status !== "deleted" ? (

@@ -118,6 +118,8 @@ export type AdminInvitation = {
   templateId: string;
   templateName: string;
   format: "web" | "image";
+  imageExportedAt: string | null;
+  imagePaymentReceived: boolean;
   people: string;
   eventType: string;
   startsAt: string;

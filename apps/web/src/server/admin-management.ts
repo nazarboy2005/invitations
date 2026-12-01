@@ -83,7 +83,7 @@ export async function listAdminInvitations(
     db = getDb();
   const predicate = db`(${q.status}='' OR i.status=${q.status}) AND (${q.userId}='' OR i.owner_id::text=${q.userId}) AND (${q.format}='' OR coalesce(t.format,'web')=${q.format}) AND (i.id::text=${q.q} OR coalesce(i.slug,'') ILIKE ${q.search} OR u.display_name ILIKE ${q.search} OR (i.data->'content'->(i.data->>'defaultLocale')->'people')::text ILIKE ${q.search})`;
   const [rows, [count]] = await Promise.all([
-    db`SELECT i.id,i.owner_id,u.display_name,i.template_id,coalesce(t.name,'Dizayn tanlanmagan') AS template_name,coalesce(t.format,'web') AS format,i.data->>'eventType' AS event_type,i.data->>'startsAt' AS starts_at,i.data->'content'->(i.data->>'defaultLocale')->'people' AS people,i.status,i.slug,i.identity_locked_at,i.created_at,i.updated_at FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate} ORDER BY i.updated_at DESC,i.id DESC LIMIT 20 OFFSET ${q.offset}`,
+    db`SELECT i.id,i.owner_id,u.display_name,i.template_id,coalesce(t.name,'Dizayn tanlanmagan') AS template_name,coalesce(t.format,'web') AS format,i.data->>'imageExportedAt' AS image_exported_at,EXISTS(SELECT 1 FROM payment_orders p WHERE p.invitation_id=i.id AND p.status='SUCCEEDED') OR EXISTS(SELECT 1 FROM platform_payments p WHERE p.invitation_id=i.id AND p.status='received') AS image_payment_received,i.data->>'eventType' AS event_type,i.data->>'startsAt' AS starts_at,i.data->'content'->(i.data->>'defaultLocale')->'people' AS people,i.status,i.slug,i.identity_locked_at,i.created_at,i.updated_at FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate} ORDER BY i.updated_at DESC,i.id DESC LIMIT 20 OFFSET ${q.offset}`,
     db`SELECT count(*)::int AS total FROM invitations i JOIN users u ON u.id=i.owner_id LEFT JOIN templates t ON t.id=i.template_id WHERE ${predicate}`,
   ]);
   return result(
@@ -94,6 +94,8 @@ export async function listAdminInvitations(
       templateId: row.template_id ?? "",
       templateName: row.template_name,
       format: row.format === "image" ? "image" : "web",
+      imageExportedAt: iso(row.image_exported_at),
+      imagePaymentReceived: !!row.image_payment_received,
       people: Array.isArray(row.people) ? row.people.join(" & ") : "",
       eventType: row.event_type ?? "",
       startsAt: row.starts_at ?? "",
