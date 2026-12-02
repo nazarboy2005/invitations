@@ -130,6 +130,7 @@ test("admin-owned event access never trusts client roles or changes provider pay
       "0162_two_invitation_states.sql",
       "0209_invitation_edit_approvals.sql",
       "0239_admin_invitation_grants.sql",
+      "0245_permanent_invitation_deletion.sql",
     ]) {
       await db.exec(
         "SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED",

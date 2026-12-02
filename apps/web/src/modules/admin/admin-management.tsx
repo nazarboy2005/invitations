@@ -536,10 +536,11 @@ export function AdminInvitations({
   const router = useRouter(),
     [target, setTarget] = useState<{
       invitation: AdminInvitation;
-      action: "delete" | "extend_deadline";
+      action: "delete" | "purge" | "extend_deadline";
     } | null>(null),
     [reason, setReason] = useState(""),
     [deadline, setDeadline] = useState(""),
+    [confirmationId, setConfirmationId] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -555,6 +556,7 @@ export function AdminInvitations({
         {
           action: target.action,
           reason,
+          ...(target.action === "purge" ? { confirmationId } : {}),
           ...(target.action === "extend_deadline"
             ? { deadline: new Date(deadline).toISOString() }
             : {}),
@@ -573,10 +575,11 @@ export function AdminInvitations({
   }
   const open = (
     invitation: AdminInvitation,
-    action: "delete" | "extend_deadline",
+    action: "delete" | "purge" | "extend_deadline",
   ) => {
     setTarget({ invitation, action });
     setReason("");
+    setConfirmationId("");
     setError("");
   };
   const invitationStatus = (item: AdminInvitation) => {
@@ -698,6 +701,12 @@ export function AdminInvitations({
                   </button>
                 </div>
               )}
+              <button
+                className="button secondary"
+                onClick={() => open(item, "purge")}
+              >
+                Butunlay o‘chirish
+              </button>
             </article>
           ))}
         </div>
@@ -709,18 +718,46 @@ export function AdminInvitations({
       {target && (
         <ActionDialog
           title={
-            target.action === "delete"
-              ? "Taklifnomani o‘chirish"
-              : "Tahrirlash muddatini uzaytirish"
+            target.action === "purge"
+              ? "Taklifnomani butunlay o‘chirish"
+              : target.action === "delete"
+                ? "Taklifnomani o‘chirish"
+                : "Tahrirlash muddatini uzaytirish"
           }
           busy={busy}
           onCancel={() => setTarget(null)}
           onSubmit={submit}
+          disabled={
+            target.action === "purge" && confirmationId !== target.invitation.id
+          }
           label={
-            target.action === "delete" ? "Taklifnomani o‘chirish" : "Tasdiqlash"
+            target.action === "purge"
+              ? "Butunlay o‘chirish"
+              : target.action === "delete"
+                ? "Taklifnomani o‘chirish"
+                : "Tasdiqlash"
           }
         >
           <p>{target.invitation.people || target.invitation.ownerName}</p>
+          {target.action === "purge" && (
+            <>
+              <p>
+                Taklifnoma, to‘lov yozuvlari va mehmon javoblari qaytarib
+                bo‘lmaydigan tarzda o‘chiriladi. Hisobotdagi daromad ham
+                o‘zgaradi. Bu amal pulni qaytarmaydi.
+              </p>
+              <label className={styles.field}>
+                Tasdiqlash uchun taklifnoma ID sini kiriting:{" "}
+                <code>{target.invitation.id}</code>
+                <input
+                  required
+                  autoComplete="off"
+                  value={confirmationId}
+                  onChange={(event) => setConfirmationId(event.target.value)}
+                />
+              </label>
+            </>
+          )}
           {target.action === "delete" && (
             <p>
               Taklifnoma o‘chiriladi va havolasi ishlamaydi. To‘lov tarixi

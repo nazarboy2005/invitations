@@ -19,7 +19,8 @@ export async function GET() {
       {
         invitations: await listInvitations(user.id),
         deletedIds: (
-          await getDb()`SELECT id FROM invitations WHERE owner_id=${user.id} AND status='deleted'`
+          await getDb()`SELECT id FROM invitations WHERE owner_id=${user.id} AND status='deleted'
+            UNION SELECT id FROM deleted_invitation_ids WHERE owner_id=${user.id}`
         ).map((row) => row.id),
       },
       { headers: privateHeaders },

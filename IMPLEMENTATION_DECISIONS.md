@@ -32,6 +32,8 @@ This file records durable, user-approved product requirements and a small number
 
 ## Editing and publication
 
+- User requirement (2026-12-02): administrators can permanently remove test invitations, including their platform payment records and guest activity, from creator accounts and administration. Require an explicit confirmation and reason, retain an administrative deletion audit, and prevent old browser drafts from recreating purged records. Ordinary creator deletion remains separate.
+
 - A purchased invitation belongs to one event. At first publication, lock its event identity (main people and event type). Practical text, photo, music, program, venue, contact, and optional-setting edits remain available until the approved editing deadline.
 - Identity/name corrections and postponements use administrator-reviewed requests with reasons and an audit history. A different event or different main people requires a new invitation. An approved postponement updates the existing invitation and URL; changing a date never extends editing access automatically. Only an administrator may extend the deadline.
 - The initial editing deadline is the end of the approved event day in the event timezone, or the last approved ceremony for multi-ceremony events. After it, creator content edits and new personalized guest-link creation close; moderation and permitted repeat downloads remain available.

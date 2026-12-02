@@ -2,6 +2,10 @@ import { z } from "zod";
 import { getDb } from "@taklifnoma/database";
 import { deleteInvitation } from "@/server/delete-invitation";
 import {
+  purgeInvitation,
+  purgeInvitationSchema,
+} from "@/server/purge-invitation";
+import {
   requireAdmin,
   requireAdminMutation,
   recordAdminChange,
@@ -12,6 +16,7 @@ import { getOwnedInvitation } from "@/server/invitations";
 import { reasonSchema } from "@/modules/admin/management-contract";
 import { ApiError, privateHeaders, readJson } from "@/server/api";
 const inputSchema = z.discriminatedUnion("action", [
+  purgeInvitationSchema,
   z.object({ action: z.literal("delete"), reason: reasonSchema }).strict(),
   z
     .object({
@@ -40,6 +45,23 @@ export async function PATCH(request: Request, { params }: Context) {
     const actor = await requireAdminMutation(request),
       id = z.uuid().parse((await params).id),
       input = inputSchema.parse(await readJson(request, 5000));
+    if (input.action === "purge") {
+      if (input.confirmationId !== id)
+        throw new ApiError(
+          400,
+          "CONFIRMATION_MISMATCH",
+          "Taklifnoma ID tasdig‘i mos kelmadi.",
+        );
+      await getDb().begin(async (tx) => {
+        const removed = await purgeInvitation(tx, id);
+        await recordAdminChange(tx, actor.id, "invitation.delete", id, null, {
+          reason: input.reason,
+          permanent: true,
+          ...removed,
+        });
+      });
+      return Response.json({ ok: true }, { headers: privateHeaders });
+    }
     await getDb().begin(async (tx) => {
       const [row] =
         await tx`SELECT id,owner_id,status,identity_locked_at,edit_deadline_at FROM invitations WHERE id=${id} FOR UPDATE`;

@@ -75,6 +75,8 @@ export async function saveInvitation(
   const sql = getDb();
   let saved = invitation;
   await sql.begin(async (tx) => {
+    const [purged] = await tx`SELECT id FROM deleted_invitation_ids WHERE id=${invitation.id}`;
+    if (purged) throw new ApiError(404, "NOT_FOUND", "Taklifnoma topilmadi.");
     const rows =
       await tx`SELECT * FROM invitations WHERE id=${invitation.id} FOR UPDATE`;
     if (
