@@ -39,17 +39,20 @@ const assert = require("node:assert/strict");
       await route.continue();
     });
     await page.goto("http://127.0.0.1:3001/preview?template=anor&qaSilent=1", { waitUntil: "domcontentloaded" });
+    // The existing bounded music-library fetch falls back after 3s when held.
+    // It must not leave the source or branded loader waiting indefinitely.
     await page.waitForFunction(() => !!document.querySelector("iframe")?.contentDocument?.documentElement?.dataset.fotihaInitialized);
     assert.ok(musicRequested && laterRequested && openingRequested);
     assert.equal(await page.getByRole("status").count(), 1, "opening artwork must be ready before revealing");
     releaseOpening();
+    await page.locator('[data-preview-loader][data-ready="true"]').waitFor();
     await page.getByRole("status").waitFor({ state: "detached", timeout: 10000 });
     const source = page.frames().find(frame => /\/templates\/anor\//.test(frame.url()));
     assert.equal(await source.evaluate(() => document.readyState), "interactive", "reveal while offscreen eager image still blocks load");
     assert.ok((await source.locator('[data-slot="groom"]').first().textContent()).trim(), "actual invitation content initialized before reveal");
     assert.ok(await source.locator(".intro__stage").evaluate(image => image.complete && image.naturalWidth > 0));
     const selected = await page.evaluate(() => sessionStorage.getItem("fotiha:preview-music"));
-    assert.ok(selected, "bundled music selected without waiting for music API");
+    assert.ok(selected, "bundled fallback music selected after the music API timeout");
 
     // A near-future image starts before entering the viewport, even if inserted later.
     await source.evaluate(() => {
@@ -64,12 +67,12 @@ const assert = require("node:assert/strict");
     });
     await source.waitForFunction(() => document.getElementById("qa-lookahead").loading === "eager");
     releaseMusic();
-    await page.waitForFunction(() => !!sessionStorage.getItem("fotiha:preview-music-library:v1"));
-    assert.equal(await page.evaluate(() => sessionStorage.getItem("fotiha:preview-music")), selected, "background library fetch never changes the current track");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("fotiha:preview-music")), selected, "a late library response never changes the current track");
     releaseLater();
     await source.waitForLoadState("load");
     await page.goto("http://127.0.0.1:3001/preview?template=anor&qaSilent=1", { waitUntil: "domcontentloaded" });
     await page.getByRole("status").waitFor({ state: "detached", timeout: 20000 });
+    await page.waitForFunction(() => !!sessionStorage.getItem("fotiha:preview-music-library:v1"));
     const next = await page.evaluate(() => sessionStorage.getItem("fotiha:preview-music"));
     assert.ok(["/music/catalog/emotional-piano.mp3", "/music/catalog/classical/01-pachelbel-canon.mp3"].includes(next), `next opening uses refreshed library: ${next}`);
 

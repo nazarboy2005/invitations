@@ -60,6 +60,7 @@ export default async function PreviewPage({
     const catalog = cardPreview ? { templates: [] } : await getCatalog();
     return (
       <FullTemplatePreview
+        key={`${template.id}:${draftId ?? ""}`}
         template={template}
         cardPreview={cardPreview}
         coverCapture={params.cover === "1"}

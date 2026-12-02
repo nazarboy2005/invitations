@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 (async () => {
-  const output = path.resolve("docs/qa/2026-11-08-guest-actions");
+  const output = path.resolve("outputs/preview-guest-actions");
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({
     headless: true,
@@ -21,7 +21,7 @@ const path = require("node:path");
   page.on("pageerror", (error) => errors.push(error.message));
   const report = [];
   try {
-    // The minimal loader remains visible while a source document is delayed.
+    // The branded loader remains visible while a source document is delayed.
     await page.route("**/templates/anor/source/index.html*", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
@@ -30,8 +30,8 @@ const path = require("node:path");
     // The outer page load waits for the frame; check the live transition on reload.
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("status").waitFor();
-    assert.equal(await page.getByRole("status").innerText(), "Taklifnoma ochilmoqda…");
-    assert.equal(await page.getByRole("status").locator("img").count(), 0);
+    assert.equal(await page.getByRole("status").getAttribute("aria-label"), "Taklifnoma ochilmoqda…");
+    assert.equal(await page.getByRole("status").locator('[data-heart="drawn"]').count(), 1);
     await page.screenshot({ path: path.join(output, "preview-loader.png") });
     await page
       .getByRole("status")

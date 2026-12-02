@@ -1,0 +1,112 @@
+.brandedMark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: inkRest var(--cycle-duration) linear both;
+}
+.heart {
+  display: block;
+  width: 104px;
+  height: 98px;
+  overflow: visible;
+}
+.brandSignature {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.signatureName {
+  margin: 0;
+  color: #000;
+  font:
+    500 38px/1 var(--font-home-display),
+    Georgia,
+    serif;
+  letter-spacing: -1.2px;
+  animation: signatureName var(--cycle-duration) ease-out both;
+}
+.signatureName span {
+  color: inherit;
+}
+.signatureSlogan {
+  margin: 0;
+  color: #737373;
+  font:
+    400 11px/1.5 var(--font-home-body),
+    sans-serif;
+  letter-spacing: 0.65px;
+  animation: signatureSlogan var(--cycle-duration) ease-out both;
+}
+.inkStroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawInk linear both;
+}
+.inkFinish {
+  fill: white;
+  stroke: none;
+  opacity: 0;
+  animation: finishInk var(--ink-duration) linear both;
+}
+@keyframes drawInk {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes finishInk {
+  0%,
+  73% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes inkRest {
+  0%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes signatureName {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  63%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes signatureSlogan {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  73%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brandedMark,
+  .brandedMark * {
+    animation: none;
+  }
+  .inkStroke {
+    stroke-dashoffset: 0;
+  }
+  .inkFinish {
+    opacity: 1;
+  }
+}

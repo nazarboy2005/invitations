@@ -29,6 +29,7 @@ import { prepareTemplateOpening } from "../../templates/prepare-template-opening
 import { isTemplateDocument } from "../../lib/public-asset";
 import { StaticImageFullPreview } from "@/modules/static-images/static-image-preview";
 import { templatePoster } from "@/modules/catalog/template-poster";
+import { PreviewLoader } from "./preview-loader";
 
 // Load only the renderer selected by this preview, rather than every design.
 const AnorInvitation = dynamic(() => import("@/templates/anor/renderer").then((module) => module.AnorInvitation));
@@ -111,6 +112,7 @@ export function FullTemplatePreview({
   const [showControls, setShowControls] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   const [readyTemplate, setReadyTemplate] = useState("");
+  const [loaderFinished, setLoaderFinished] = useState(false);
 
   useEffect(() => {
     if (cardPreview || posterCapture || !previewRef.current || invitation?.templateId !== template.id) return;
@@ -327,11 +329,8 @@ export function FullTemplatePreview({
 
   return (
     <main className={styles.fullPreview} ref={previewRef} data-card-preview={cardPreview || undefined} data-format={template.format}>
-      {!cardPreview && !posterCapture && template.format !== "image" && readyTemplate !== template.id && (
-        <div className={styles.previewLoader} role="status">
-          <span className={styles.spinner} aria-hidden="true" />
-          <span>Taklifnoma ochilmoqda…</span>
-        </div>
+      {!cardPreview && !posterCapture && template.format !== "image" && !loaderFinished && (
+        <PreviewLoader ready={readyTemplate === template.id} locale={invitation?.defaultLocale} onComplete={() => setLoaderFinished(true)} />
       )}
       {invitation && !cardPreview && !posterCapture && (
         <InvitationMusicAutoplay

@@ -1,0 +1,38 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fafafa;
+}
+.cycle {
+  animation: cycleClock var(--cycle-duration) linear both;
+}
+.cycle[data-running="false"],
+.cycle[data-running="false"] * {
+  animation-play-state: paused !important;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* This constant-opacity clock tracks the full cycle without visual motion. */
+@keyframes cycleClock {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Override the global animation reset only for this invisible boundary clock. */
+  .cycle {
+    animation: cycleClock var(--cycle-duration) linear both !important;
+  }
+}
