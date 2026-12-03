@@ -264,7 +264,7 @@ try {
     await page.goto(`${origin}/studio/${i.id}`, {
       waitUntil: "domcontentloaded",
     });
-    await page.getByRole("button", { name: "Saqlash", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Qoralamani saqlash va chiqish", exact: true }).waitFor();
     await page.getByRole("button", { name: "Ko‘rinishi", exact: true }).click();
     const studioFrame = page.frameLocator("iframe").first();
     await studioFrame.locator("[aria-busy=false]").waitFor();

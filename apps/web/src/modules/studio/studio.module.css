@@ -58,7 +58,16 @@
   text-decoration: none;
   font-size: 12px;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
 }
+.back:disabled,
+.mobileExit:disabled { opacity: 0.55; cursor: wait; }
+.back:focus-visible,
+.mobileExit:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .documentName {
   display: flex;
   align-items: center;
@@ -811,22 +820,6 @@
   gap: 7px;
   color: var(--ink);
   font-size: 12px;
-}
-.fullPreviewLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 35px;
-  padding: 8px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--primary);
-  font-size: 9px;
-  white-space: nowrap;
-}
-.fullPreviewLink:hover {
-  background: var(--surface);
 }
 .realPreview {
   position: relative;
@@ -1942,15 +1935,6 @@
     font-size: 8px;
     margin-top: 5px;
   }
-  .topbar .saveButton {
-    min-height: 41px;
-    padding: 10px 13px;
-    font-size: 11px;
-    gap: 6px;
-  }
-  .topbar .saveButton svg {
-    width: 14px;
-  }
   .back {
     min-width: 24px;
   }
@@ -2181,13 +2165,6 @@
 @media (max-width: 380px) {
   .topbar {
     padding-inline: 12px;
-  }
-  .topbar .saveButton {
-    padding-inline: 10px;
-    font-size: 10px;
-  }
-  .topbar .saveButton svg {
-    display: none;
   }
   .documentTitle {
     max-width: 150px;
@@ -2904,10 +2881,6 @@
   .saveStatus {
     font-size: 10px;
   }
-  .topbar .saveButton {
-    min-height: 34px;
-    padding: 7px 12px;
-  }
   .mobileTabs {
     padding: 5px 12px;
   }
@@ -3080,9 +3053,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.toolbarPreview {
-  margin-left: auto;
-}
 .publishedToolbar {
   display: flex;
   flex: 1;
@@ -3152,16 +3122,6 @@
 .publishedStatus > span { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .publishedStatus i { width: 7px; height: 7px; border-radius: 50%; background: #60936a; }
 .publishedStatus small { color: var(--muted); font-size: 9px; white-space: nowrap; }
-.fullPreviewLink {
-  min-height: 40px;
-  padding: 9px 13px;
-  font-size: 11px;
-  background: #ffffff70;
-  border-color: #a98d8050;
-}
-.fullPreviewLink:hover {
-  background: #fffaf2d9;
-}
 .editorFooter {
   background: #fffdf9ed;
   backdrop-filter: blur(14px);
@@ -3214,22 +3174,26 @@
   .topbar {
     gap: 8px;
   }
-  .back span {
+  .topbar:not(:has(.publishedToolbar)),
+  .topbar > .back {
     display: none;
   }
-  .toolbarPreview .fullPreviewLink {
-    font-size: 10px;
-    padding: 7px 9px;
-    min-height: 36px;
-    white-space: normal;
+  .mobileTabs .mobileExit {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--primary);
+  }
+  .mobileTabs button {
+    min-height: 44px;
   }
   .topbar:has(.publishedToolbar) {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "back ready save"
-      "link link link"
-      "status status request";
+      "ready save"
+      "link link"
+      "status request";
     align-items: center;
     column-gap: 10px;
     row-gap: 9px;
@@ -3237,7 +3201,6 @@
     min-height: 0;
     padding: 10px 14px;
   }
-  .topbar:has(.publishedToolbar) > .back { grid-area: back; }
   .topbar:has(.publishedToolbar) > .toolbarSave { grid-area: save; }
   .publishedToolbar { display: contents; }
   .publishedReady {

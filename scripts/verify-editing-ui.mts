@@ -159,8 +159,8 @@ try {
   await page.getByText("Tahrirlash muddati tugagan", { exact: true }).waitFor();
   assert.equal(
     await page
-      .getByRole("button", { name: "Saqlash", exact: true })
-      .isDisabled(),
+      .getByRole("button", { name: "Qoralamani saqlash va chiqish", exact: true })
+      .isEnabled(),
     true,
   );
   assert.equal(

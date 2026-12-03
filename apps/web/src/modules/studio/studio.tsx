@@ -10,7 +10,7 @@ import { Download } from "lucide-react";
 
 import { refreshFavorites } from "@/modules/favorites/favorites-store";
 
-import { publicTemplateId, resolveTemplateId } from "@taklifnoma/contracts";
+import { resolveTemplateId } from "@taklifnoma/contracts";
 
 import { applyOptionalFeatureVisibility, normalizeInvitation, templateCapabilities } from "@taklifnoma/contracts/capabilities";
 import { studioSavePayload } from "@taklifnoma/contracts/studio-inputs";
@@ -19,6 +19,7 @@ import { DEFAULT_INVITATION_MUSIC } from "@taklifnoma/contracts/music";
 import { ReadinessChecklist } from "./readiness-checklist";
 import { isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -42,7 +43,6 @@ import {
   MessageSquare,
   Phone,
   Plus,
-  Save,
   Send,
   Settings2,
   Signpost,
@@ -376,6 +376,7 @@ export function Studio({
   initialEditAccess?: InvitationEditAccess;
   adminContext?: { ownerId: string; ownerName: string };
 }) {
+  const router = useRouter();
   const [adminReason, setAdminReason] = useState(
     "Administrator tomonidan tahrirlash",
   );
@@ -456,7 +457,7 @@ export function Studio({
   const [paymentLinkNotice, setPaymentLinkNotice] = useState("");
   const [publishIssues, setPublishIssues] = useState<PublicationIssue[]>([]);
   const [publicUrl, setPublicUrl] = useState<string>();
-  const pendingAction = useRef<"save" | "publish" | "download">("save");
+  const pendingAction = useRef<"save" | "save-and-exit" | "publish" | "download">("save");
   const operationInFlight = useRef(false);
   const paymentCheckInFlight = useRef(false);
   const [auth, setAuth] = useState<{
@@ -905,7 +906,7 @@ export function Studio({
       } catch {
         setBrowserSaveError(true);
         setError(
-          "Brauzer xotirasi to‘lgan yoki saqlashga ruxsat yo‘q. Hisobingizga saqlashni tanlang.",
+          "Brauzer xotirasi to‘lgan yoki saqlashga ruxsat yo‘q. Chiqish tugmasi orqali hisobingizga saqlashni qayta sinab ko‘ring.",
         );
       }
     }, 500);
@@ -1243,10 +1244,9 @@ export function Studio({
     people[index] = value;
     updateContent({ people });
   }
-  async function cloudSave() {
-    await saveOrPublish("save");
-  }
-  async function saveOrPublish(action: "save" | "publish" | "download") {
+  async function saveOrPublish(requestedAction: "save" | "save-and-exit" | "publish" | "download") {
+    const saveAndExit = requestedAction === "save-and-exit";
+    const action = saveAndExit ? "save" : requestedAction;
     const current = invitationRef.current;
     if (!current || operationInFlight.current || uploading) return;
     let checkoutWindow: Window | null = null;
@@ -1313,13 +1313,28 @@ export function Studio({
         checkoutWindow = null;
       }
     }
-    pendingAction.current = action;
+    pendingAction.current = requestedAction;
     operationInFlight.current = true;
     setBusy(true);
     setPublishing(action !== "save");
     setError("");
     setNotice("");
     try {
+      let localDraftSaved = false;
+      if (saveAndExit && !adminContext) {
+        try {
+          saveBrowserDraft(current, JSON.stringify(current) !== lastCloudSnapshot.current, ownerId.current);
+          localDraftSaved = true;
+          setBrowserSaveError(false);
+        } catch {
+          setBrowserSaveError(true);
+          // Account saving can still succeed when browser storage is full.
+        }
+      }
+      if (saveAndExit && (contentExpired || JSON.stringify(current) === lastCloudSnapshot.current)) {
+        router.push("/dashboard");
+        return;
+      }
       if (repeatSavedDownload) {
         const response = await studioFetch(`/api/invitations/${current.id}`, { cache: "no-store" });
         const data = await response.json();
@@ -1343,6 +1358,12 @@ export function Studio({
       }
       window.dispatchEvent(new CustomEvent("session-changed", { detail: { userId: session.user?.id ?? null } }));
       if (!session.user) {
+        if (saveAndExit && !adminContext) {
+          if (!localDraftSaved)
+            throw new Error("Qoralamani saqlab bo‘lmadi. Brauzer xotirasini tekshiring va qayta urinib ko‘ring.");
+          router.push("/dashboard");
+          return;
+        }
         if (!session.configured) {
           setNotice(
             "Telegram orqali saqlash hozircha sozlanmagan. Qoralamangiz shu brauzerda saqlanadi.",
@@ -1416,7 +1437,10 @@ export function Studio({
         lastCloudSnapshot.current = JSON.stringify(result.invitation);
         const changedDuringSave =
           JSON.stringify(invitationRef.current) !== JSON.stringify(current);
-        if (!changedDuringSave) setInvitation(localSaved);
+        if (!changedDuringSave) {
+          invitationRef.current = localSaved;
+          setInvitation(localSaved);
+        }
         else if (invitationRef.current)
           setInvitation({
             ...invitationRef.current,
@@ -1441,7 +1465,7 @@ export function Studio({
           setNotice(
             adminContext
               ? "Saqlash paytida yana o‘zgartirish kiritdingiz. Ushbu oynadagi so‘nggi o‘zgarishlarni yana saqlang."
-              : "Saqlash paytida yana o‘zgartirish kiritdingiz. So‘nggi o‘zgartirishlar brauzerda saqlangan; hisobingizga saqlashni yana bosing.",
+              : "Saqlash paytida yana o‘zgartirish kiritdingiz. So‘nggi o‘zgartirishlar brauzerda saqlangan; chiqish tugmasini yana bosing.",
           );
           return;
         }
@@ -1531,6 +1555,11 @@ export function Studio({
         );
         setMobilePreview(false);
         window.scrollTo({ top: 0, behavior: "instant" });
+        return;
+      }
+      if (saveAndExit) {
+        if (!result.invitation) throw new Error("Taklifnoma saqlanmadi. Qayta urinib ko‘ring.");
+        router.push("/dashboard");
         return;
       }
       setNotice(
@@ -1779,14 +1808,17 @@ export function Studio({
       {openingLoader}
     <div className={styles.studio} data-studio-content inert={!openingFinished} aria-hidden={!openingFinished}>
       <header className={styles.topbar}>
-        <Link
-          href="/dashboard"
+        <button
+          type="button"
           className={styles.back}
-          aria-label="Taklifnomalarimga qaytish"
+          onClick={() => void saveOrPublish("save-and-exit")}
+          disabled={busy || uploading || !!auth}
+          aria-label="Qoralamani saqlash va chiqish"
+          title="Qoralamani saqlash va chiqish"
         >
-          <ArrowLeft size={19} />
+          {busy && !publishing ? <LoaderCircle size={19} className={styles.spinner} /> : <ArrowLeft size={19} />}
           <span>Taklifnomalarim</span>
-        </Link>
+        </button>
         {publishedInvitation ? (
           <div className={styles.publishedToolbar}>
             <div className={styles.publishedReady}>
@@ -1833,49 +1865,26 @@ export function Studio({
               />
             )}
           </div>
-        ) : (
-          <div className={styles.toolbarPreview}>
-            {invitation.templateId && (
-              <Link
-                className={styles.fullPreviewLink}
-                href={`/preview?template=${encodeURIComponent(publicTemplateId(invitation.templateId))}&draft=${encodeURIComponent(invitation.id)}`}
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem(
-                      `taklifnoma:full-preview:v1:${invitation.id}`,
-                      JSON.stringify(invitation),
-                    );
-                  } catch {
-                    // The full preview can recover the last saved browser draft.
-                  }
-                }}
-              >
-                <Eye size={14} /> {isImage ? "Rasmni ko‘rish" : "Mehmon sifatida ko‘rish"}
-              </Link>
-            )}
-          </div>
-        )}
+        ) : null}
         <div className={styles.toolbarSave}>
           {saveStatus && (
             <span className={styles.saveStatus} role="status">
               {saveStatus}
             </span>
           )}
-          <button
-            className={styles.saveButton}
-            onClick={cloudSave}
-            disabled={busy || uploading || !!auth || contentExpired}
-          >
-            <Save size={16} />
-            {busy
-              ? publishing
-                ? isImage ? "Rasm tayyorlanmoqda…" : "Nashr qilinmoqda…"
-                : "Saqlanmoqda…"
-              : "Saqlash"}
-          </button>
         </div>
       </header>
       <div className={styles.mobileTabs}>
+        <button
+          type="button"
+          className={styles.mobileExit}
+          onClick={() => void saveOrPublish("save-and-exit")}
+          disabled={busy || uploading || !!auth}
+          aria-label="Qoralamani saqlash va chiqish"
+          title="Qoralamani saqlash va chiqish"
+        >
+          {busy && !publishing ? <LoaderCircle size={19} className={styles.spinner} /> : <ArrowLeft size={19} />}
+        </button>
         <button
           className={!mobilePreview ? styles.activeMobile : ""}
           aria-pressed={!mobilePreview}
