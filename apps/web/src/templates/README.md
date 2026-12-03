@@ -1,5 +1,13 @@
 # Invitation templates
 
+**Mayin novda** and **Gulbarg** are original paper invitation compositions inspired
+by the user's botanical and layered-rose images, explicitly requested as new
+designs rather than exact copies. Their isolated private packages, local fonts,
+generated artwork and typed layouts use the shared static preview/PNG pipeline.
+Registration/publication: migrations 0246/0247. Verification:
+`docs/templates/two-paper-invitations-verification/README.md`. Existing designs
+are retained for comparison.
+
 Every design must declare its real Studio sections, individual text/dress-code
 slots, and repeatable-item limits in the shared capability registry. Studio hides
 unsupported inputs; save validation rejects unsupported additions/edits before

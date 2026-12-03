@@ -13,11 +13,18 @@ import { STATIC_IMAGE_DESIGNS } from "../apps/web/src/templates/static-registry"
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 process.chdir(path.join(root, "apps/web"));
-const out = path.join(root, "docs/templates/static-stationery-verification");
+const outArg = process.argv.find((arg) => arg.startsWith("--out="))?.slice(6);
+const out = path.join(
+  root,
+  outArg ?? "docs/templates/static-stationery-verification",
+);
 await mkdir(out, { recursive: true });
-const ids = process.argv.includes("--sahar-only")
-  ? ["sahar-ifori"]
-  : ["lola-maktubi", "moviy-ravoq-card", "sahar-ifori"];
+const idsArg = process.argv.find((arg) => arg.startsWith("--ids="))?.slice(6);
+const ids = idsArg
+  ? idsArg.split(",")
+  : process.argv.includes("--sahar-only")
+    ? ["sahar-ifori"]
+    : ["lola-maktubi", "moviy-ravoq", "sahar-ifori"];
 const shortUrl = "https://fotiha.uz/Ab12Cd34";
 const posters: Buffer[] = [];
 for (const id of ids) {
@@ -74,18 +81,30 @@ for (const id of ids) {
   for (const locale of LOCALES) {
     const png = await evidence(sample, locale, locale);
     const slots = design.slots(sample, locale);
-    assert.equal(slots.find((s) => s.key === "date.day")?.text, "12");
+    const date = new Intl.DateTimeFormat(
+      locale === "uz-Latn" || locale === "uz-Cyrl" ? "uz" : locale,
+      { timeZone: sample.timezone, day: "2-digit" },
+    ).format(new Date(sample.startsAt));
+    assert.equal(slots.find((s) => s.key === "date.day")?.text, date);
     assert.equal(
       slots
         .find((s) => s.key === "date.month")
         ?.text.includes(
-          locale === "ru"
-            ? "ИЮНЯ"
-            : locale === "uz-Cyrl"
-              ? "ИЮН"
-              : locale === "en"
-                ? "JUNE"
-                : "IYUN",
+          new Intl.DateTimeFormat(
+            locale === "uz-Cyrl"
+              ? "uz-Cyrl"
+              : locale === "uz-Latn"
+                ? "uz"
+                : locale,
+            {
+              timeZone: sample.timezone,
+              ...(locale === "ru" ? { day: "numeric" } : {}),
+              month: "long",
+            },
+          )
+            .format(new Date(sample.startsAt))
+            .replace(/^\d+\s*/, "")
+            .toLocaleUpperCase(locale),
         ),
       true,
     );
@@ -160,7 +179,12 @@ for (const id of ids) {
   );
 }
 await sharp({
-  create: { width: posters.length * 750, height: 1050, channels: 3, background: "#ede8df" },
+  create: {
+    width: posters.length * 750,
+    height: 1050,
+    channels: 3,
+    background: "#ede8df",
+  },
 })
   .composite(
     posters.map((input, index) => ({ input, left: index * 750, top: 0 })),

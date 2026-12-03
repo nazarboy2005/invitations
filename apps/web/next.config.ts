@@ -74,6 +74,8 @@ const config: NextConfig = {
     "/api/services/photos/*": ["./public/images/services/*/*.webp"],
     "/api/public/invitations/*/receipts": pdfWorkerFiles,
     "/api/static-images/preview": [
+      "./src/templates/mayin-novda/assets/**",
+      "./src/templates/gulbarg/assets/**",
       "./src/templates/oq-atirgul/assets/**",
       "./src/templates/zumrad-naqsh/assets/**",
       "./src/templates/lola-maktubi/assets/**",
@@ -84,6 +86,8 @@ const config: NextConfig = {
       "./node_modules/playwright-core/**",
     ],
     "/api/invitations/*/image": [
+      "./src/templates/mayin-novda/assets/**",
+      "./src/templates/gulbarg/assets/**",
       "./src/templates/oq-atirgul/assets/**",
       "./src/templates/zumrad-naqsh/assets/**",
       "./src/templates/lola-maktubi/assets/**",

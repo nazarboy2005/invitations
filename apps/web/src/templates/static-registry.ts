@@ -5,6 +5,8 @@ import { lolaMaktubi } from "./lola-maktubi/layout";
 import { moviyRavoq } from "./moviy-ravoq/layout";
 import { zarhalOqshom } from "./zarhal-oqshom-card/layout";
 import { saharIfori } from "./sahar-ifori/layout";
+import { mayinNovda } from "./mayin-novda/layout";
+import { gulbarg } from "./gulbarg/layout";
 import type { StaticImageDesign } from "./static-design";
 
 /** Server-side, explicit allowlist; private asset paths never come from requests. */
@@ -34,4 +36,6 @@ export const STATIC_IMAGE_DESIGNS: Readonly<Record<string, StaticImageDesign>> =
     "moviy-ravoq": moviyRavoq,
     "zarhal-oqshom-card": zarhalOqshom,
     "sahar-ifori": saharIfori,
+    "mayin-novda": mayinNovda,
+    "gulbarg": gulbarg,
   };

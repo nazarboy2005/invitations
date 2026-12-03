@@ -19,6 +19,8 @@ const stationery = (): TemplateCapabilities => source({
 });
 
 export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapabilities> = {
+  "mayin-novda": stationery(),
+  "gulbarg": stationery(),
   "lola-maktubi": stationery(),
   "moviy-ravoq": stationery(),
   "zarhal-oqshom-card": stationery(),

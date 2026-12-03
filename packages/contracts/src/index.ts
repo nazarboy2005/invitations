@@ -477,6 +477,32 @@ export type TemplateDefinition = {
 };
 const TEMPLATE_DEFINITIONS: Omit<TemplateDefinition, "visitorFeatures">[] = [
   {
+    id: "mayin-novda",
+    name: "Mayin novda",
+    description: "Yuqoridan yoyilgan nafis novdalar va sokin ranglar",
+    previewImage: "/templates/mayin-novda/preview.webp",
+    categoryIds: ["wedding"],
+    supportedEventTypes: ["wedding", "fotiha"],
+    priceMinor: 500000,
+    currency: "UZS",
+    accent: "#637c78",
+    format: "image",
+    published: true,
+  },
+  {
+    id: "gulbarg",
+    name: "Gulbarg",
+    description: "Atirgullar, pushti tuslar va qatlamli qog‘oz bilan bezatilgan",
+    previewImage: "/templates/gulbarg/preview.webp",
+    categoryIds: ["wedding"],
+    supportedEventTypes: ["wedding", "fotiha"],
+    priceMinor: 500000,
+    currency: "UZS",
+    accent: "#b48280",
+    format: "image",
+    published: true,
+  },
+  {
     id: "oq-atirgul",
     name: "Oq atirgul",
     description: "Nozik atirgul naqshlari bilan bezatilgan rasm taklifnoma.",
