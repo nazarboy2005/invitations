@@ -32,7 +32,8 @@ test("image payment confirmations offer PNG download without promising website p
     data: { ...data, templateId: "oq-atirgul" },
   };
   const message = paymentTelegramMessage(imageOrder);
-  assert.match(message.text, /PNG rasmni/);
+  assert.match(message.text, /To‘lov qabul qilindi/);
+  assert.doesNotMatch(message.text, /PNG rasmni|Qayta to‘lov qilish shart emas/);
   assert.match(message.text, /5\s*000/);
   assert.doesNotMatch(message.text, /nashr|\/i\//);
   assert.equal(

@@ -19,6 +19,20 @@ const chromiumRoot = path.resolve(
 
 const required = [
   ...[
+    "mayin-novda",
+    "gulbarg",
+    "oq-atirgul",
+    "zumrad-naqsh",
+    "zarhal-oqshom-card",
+    "sahar-ifori",
+  ].flatMap((template) => {
+    const root = path.join(appRoot, "src/templates", template, "assets");
+    return fs
+      .readdirSync(root, { recursive: true })
+      .map((file) => path.join(root, file))
+      .filter((file) => fs.statSync(file).isFile());
+  }),
+  ...[
     "browsers.json",
     "package.json",
     "index.js",
@@ -31,8 +45,16 @@ const required = [
     .filter((file) => file.endsWith(".br"))
     .map((file) => path.join(chromiumRoot, "bin", file)),
 ];
-// Browser rendering remains only for actual static invitation previews/exports.
-for (const route of ["static-images/preview", "invitations/[id]/image"]) {
+// Payment delivery also renders actual paper exports, without reviving dashboard covers.
+for (const route of [
+  "static-images/preview",
+  "invitations/[id]/image",
+  "webhooks/nodze",
+  "payments/[id]/refresh",
+  "invitations/[id]/checkout",
+  "invitations/[id]/publish",
+  "internal/payments",
+]) {
   const traceFile = path.join(
     dist,
     `server/app/api/${route}/route.js.nft.json`,

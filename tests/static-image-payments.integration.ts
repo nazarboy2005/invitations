@@ -207,7 +207,7 @@ test("5,000 UZS image checkout grants one-event PNG downloads without website pu
       else process.env[key] = value;
     }
     await sql.begin(async (tx) => {
-      await tx`DELETE FROM jobs WHERE type='payment-confirmation' AND payload->>'orderId' IN (SELECT id::text FROM payment_orders WHERE owner_id=${owner.id})`;
+      await tx`DELETE FROM jobs WHERE type IN ('payment-confirmation','paper-invitation') AND payload->>'orderId' IN (SELECT id::text FROM payment_orders WHERE owner_id=${owner.id})`;
       await tx`DELETE FROM payment_webhook_events WHERE order_id IN (SELECT id FROM payment_orders WHERE owner_id=${owner.id})`;
       await tx`DELETE FROM payment_orders WHERE owner_id=${owner.id}`;
       await tx`DELETE FROM invitation_audit_log WHERE invitation_id=${invitation.id}`;

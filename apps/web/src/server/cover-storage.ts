@@ -41,11 +41,15 @@ type CoverObjects = {
   write(key: string, bytes: Buffer): Promise<void>;
 };
 
-export function persistentCovers(objects: CoverObjects, secret: string) {
+export function persistentCovers(
+  objects: CoverObjects,
+  secret: string,
+  namespace = "invitation-covers/v1",
+) {
   return {
     async read(key: string) {
       try {
-        const bytes = await objects.read(`invitation-covers/v1/${key}.bin`);
+        const bytes = await objects.read(`${namespace}/${key}.bin`);
         return bytes ? openCover(bytes, key, secret) : undefined;
       } catch {
         console.error("Invitation cover storage read failed");
@@ -55,7 +59,7 @@ export function persistentCovers(objects: CoverObjects, secret: string) {
     async write(key: string, bytes: Buffer) {
       try {
         await objects.write(
-          `invitation-covers/v1/${key}.bin`,
+          `${namespace}/${key}.bin`,
           sealCover(bytes, key, secret),
         );
         return true;
@@ -68,7 +72,7 @@ export function persistentCovers(objects: CoverObjects, secret: string) {
   };
 }
 
-export function coverStorage() {
+export function coverStorage(namespace = "invitation-covers/v1") {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) {
     console.error(
@@ -81,7 +85,8 @@ export function coverStorage() {
     provider = storageProvider();
   } catch {
     console.error("Invitation cover storage is not configured", {
-      provider: process.env.MEDIA_STORAGE === "local" ? "local" : "r2-or-unconfigured",
+      provider:
+        process.env.MEDIA_STORAGE === "local" ? "local" : "r2-or-unconfigured",
       missing: [
         "R2_ACCOUNT_ID",
         "R2_ACCESS_KEY_ID",
@@ -144,5 +149,6 @@ export function coverStorage() {
       },
     },
     secret,
+    namespace,
   );
 }

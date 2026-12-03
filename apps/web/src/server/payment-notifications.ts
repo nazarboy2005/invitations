@@ -1,4 +1,13 @@
 import type postgres from "postgres";
+import {
+  escapeTelegramHtml as escapeHtml,
+  sendTelegramRequest,
+} from "./telegram-delivery";
+import {
+  enqueuePaperInvitation,
+  processPaperInvitationNotifications,
+  type PaperNotificationOptions,
+} from "./paper-invitation-notifications";
 import { getDb } from "@taklifnoma/database";
 import {
   formatPrice,
@@ -24,15 +33,6 @@ export type TelegramPaymentOrder = {
   data: unknown;
 };
 
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        character
-      ]!,
-  );
-
 export function paymentTelegramMessage(
   order: TelegramPaymentOrder | null,
   paymentPath = "/payment/return",
@@ -57,7 +57,7 @@ export function paymentTelegramMessage(
   const text = ready
     ? `✅ <b>To‘lov muvaffaqiyatli tasdiqlandi!</b>${details}\n\n🎉 Taklifnomangiz nashr qilindi va mehmonlar uchun tayyor.\n\n🔗 <b>Taklifnoma havolasi:</b>\n<a href="${escapeHtml(publicUrl!)}">${escapeHtml(publicUrl!)}</a>\n\n<i>Ushbu havolani yaqinlaringizga yuborishingiz mumkin.</i>`
     : paid && image
-      ? `✅ <b>To‘lov qabul qilindi</b>${details}\n\nPNG rasmni Mini App’da yuklab olishingiz mumkin.\n\n<b>Qayta to‘lov qilish shart emas.</b>`
+      ? `✅ <b>To‘lov qabul qilindi</b>${details}`
       : paid
         ? `✅ <b>To‘lov qabul qilindi</b>${details}\n\nTaklifnomani nashr qilishni yakunlash kerak. Mini App’da tafsilotlarni tekshiring. Taklifnoma tayyor bo‘lgach, havolasini shu yerga yuboramiz.\n\n<b>Qayta to‘lov qilish shart emas.</b>`
         : order && ["FAILED", "CANCELLED", "EXPIRED"].includes(order.status)
@@ -125,6 +125,7 @@ export async function enqueuePaymentNotifications(
   tx: postgres.TransactionSql,
   invitationId: string,
 ) {
+  await enqueuePaperInvitation(tx, invitationId);
   await tx`INSERT INTO jobs(type,payload,idempotency_key)
     SELECT 'payment-confirmation',jsonb_build_object('orderId',p.id,'ready',i.status='published' AND p.fulfilled_at IS NOT NULL),'payment-confirmation:'||p.id
     FROM payment_orders p JOIN invitations i ON i.id=p.invitation_id AND i.owner_id=p.owner_id
@@ -142,51 +143,16 @@ export async function enqueuePaymentNotifications(
 }
 
 export type PaymentMessage = ReturnType<typeof paymentTelegramMessage>;
-type Delivery =
-  | { state: "sent" }
-  | { state: "retry"; after: number }
-  | { state: "failed" }
-  | { state: "uncertain" };
+type Delivery = import("./telegram-delivery").TelegramDelivery;
 export async function sendPaymentConfirmation(
   chatId: string,
   message: PaymentMessage,
 ): Promise<Delivery> {
-  try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, ...message }),
-        signal: AbortSignal.timeout(10000),
-      },
-    );
-    const body = (await response.json()) as {
-      ok?: boolean;
-      result?: { message_id?: number };
-      error_code?: number;
-      parameters?: { retry_after?: number };
-    };
-    if (response.ok && body.ok && Number.isSafeInteger(body.result?.message_id))
-      return { state: "sent" };
-    if (
-      body.ok === false &&
-      (body.error_code === 429 || response.status === 429)
-    )
-      return {
-        state: "retry",
-        after: Math.min(
-          86400,
-          Math.max(1, Number(body.parameters?.retry_after) || 60),
-        ),
-      };
-    if (body.ok === false && (body.error_code ?? response.status) >= 500)
-      return { state: "retry", after: 60 };
-    if (body.ok === false) return { state: "failed" };
-  } catch {
-    /* Acceptance may be unknown. Never blindly repeat a send. */
-  }
-  return { state: "uncertain" };
+  return sendTelegramRequest(
+    "sendMessage",
+    JSON.stringify({ chat_id: chatId, ...message }),
+    { "Content-Type": "application/json" },
+  );
 }
 
 /** Scope request-time delivery to its order/invitation; cron can recover queued jobs. */
@@ -196,6 +162,7 @@ export async function processPaymentNotifications(
     invitationId?: string;
     limit?: number;
     send?: typeof sendPaymentConfirmation;
+    paper?: Pick<PaperNotificationOptions, "exportImage" | "send">;
   } = {},
 ) {
   if (!options.send && !process.env.TELEGRAM_BOT_TOKEN) return 0;
@@ -275,5 +242,13 @@ export async function processPaymentNotifications(
       last_error=${result.state === "sent" ? null : `Telegram delivery ${result.state}`}
       WHERE id=${job.id} AND status='processing'`;
   }
-  return processed;
+  return (
+    processed +
+    (await processPaperInvitationNotifications({
+      orderId: options.orderId,
+      invitationId: options.invitationId,
+      limit,
+      ...options.paper,
+    }))
+  );
 }

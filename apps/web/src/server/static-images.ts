@@ -10,11 +10,17 @@ import { ApiError } from "./api";
 import { getOwnedInvitation } from "./invitations";
 import { assertPublishable } from "./publication";
 import { renderStaticImage } from "./static-image-renderer";
+import { staticImageArtifact } from "./static-image-artifact";
+import { enqueuePaperInvitation } from "./paper-invitation-notifications";
 import { staticInvitationQrUrl } from "./static-location-links";
-import { invitationImageFilename } from "@/modules/static-images/filename";
+import { invitationImageFilename } from "../modules/static-images/filename";
 import { clientAddress, enforceRateLimit } from "./rate-limit";
 import { assertStaticImageEntitlement } from "./static-image-entitlement";
-import { grantAdminInvitationAccess, hasInvitationEntitlement, findAdminInvitationGrant } from "./invitation-entitlements";
+import {
+  grantAdminInvitationAccess,
+  hasInvitationEntitlement,
+  findAdminInvitationGrant,
+} from "./invitation-entitlements";
 
 export async function staticImageLimit(
   request: Request,
@@ -55,7 +61,9 @@ export async function downloadStaticImage(
   // Reject unpaid requests before QR allocation or expensive PNG rendering.
   await assertStaticImageEntitlement(sql, invitation, owner.id);
   const qrUrl = await staticInvitationQrUrl(invitation, locale);
-  const bytes = await renderStaticImage(invitation, locale, false, qrUrl);
+  const bytes = await staticImageArtifact(invitation, locale, qrUrl, () =>
+    renderStaticImage(invitation, locale, false, qrUrl),
+  );
   let exportedAt = stored.imageExportedAt;
   await sql.begin(async (tx) => {
     const [row] =
@@ -75,8 +83,10 @@ export async function downloadStaticImage(
       await tx`SELECT published,EXISTS(SELECT 1 FROM template_supported_event_types WHERE template_id=${invitation.templateId} AND event_type=${invitation.eventType}) AS compatible FROM templates WHERE id=${invitation.templateId} FOR SHARE`;
     // Retiring a design removes new selection, but must not strand owned cards.
     // Unreleased designs still require publication before they can be exported.
-    if (!template?.compatible ||
-      (!template.published && !templateById(invitation.templateId)?.retired))
+    if (
+      !template?.compatible ||
+      (!template.published && !templateById(invitation.templateId)?.retired)
+    )
       throw new ApiError(
         409,
         "TEMPLATE_UNAVAILABLE",
@@ -89,15 +99,28 @@ export async function downloadStaticImage(
     if (!current.imageExportedAt) {
       if (new Date(event.deadline) <= new Date(event.exported_at))
         throw new ApiError(400, "EVENT_ENDED", "Tadbir sanasini tekshiring.");
-      if (!await hasInvitationEntitlement(tx, current, owner.id) &&
-        !await grantAdminInvitationAccess(tx, current, owner.id))
-        throw new ApiError(402, "PAYMENT_REQUIRED", "PNG rasmni yuklab olish uchun to‘lovni yakunlang.");
+      if (
+        !(await hasInvitationEntitlement(tx, current, owner.id)) &&
+        !(await grantAdminInvitationAccess(tx, current, owner.id))
+      )
+        throw new ApiError(
+          402,
+          "PAYMENT_REQUIRED",
+          "PNG rasmni yuklab olish uchun to‘lovni yakunlang.",
+        );
       exportedAt = new Date(event.exported_at).toISOString();
-      await tx`UPDATE invitations SET data=${tx.json({ ...current, imageExportedAt: exportedAt })},identity_locked_at=COALESCE(identity_locked_at,${event.exported_at}),edit_deadline_at=COALESCE(edit_deadline_at,${event.deadline}),approved_event_date=COALESCE(approved_event_date,${invitation.startsAt.slice(0,10)}),updated_at=now() WHERE id=${id}`;
-      const action = await findAdminInvitationGrant(tx, current, owner.id)
-        ? "image_finalized_admin" : "image_finalized_paid";
+      await tx`UPDATE invitations SET data=${tx.json({ ...current, imageExportedAt: exportedAt })},identity_locked_at=COALESCE(identity_locked_at,${event.exported_at}),edit_deadline_at=COALESCE(edit_deadline_at,${event.deadline}),approved_event_date=COALESCE(approved_event_date,${invitation.startsAt.slice(0, 10)}),updated_at=now() WHERE id=${id}`;
+      const action = (await findAdminInvitationGrant(tx, current, owner.id))
+        ? "image_finalized_admin"
+        : "image_finalized_paid";
       await tx`INSERT INTO invitation_audit_log(invitation_id,actor_id,action,previous_values,new_values) VALUES(${id},${owner.id},${action},${tx.json({ revision })},${tx.json({ revision, locale, exportedAt })})`;
     } else exportedAt = current.imageExportedAt;
+    await enqueuePaperInvitation(tx, id);
   });
-  return { bytes, exportedAt: exportedAt!, filename: invitationImageFilename(invitation, locale) };
+  return {
+    bytes,
+    exportedAt: exportedAt!,
+    filename: invitationImageFilename(invitation, locale),
+    invitation: { ...invitation, imageExportedAt: exportedAt! },
+  };
 }

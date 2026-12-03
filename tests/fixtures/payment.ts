@@ -20,7 +20,7 @@ export async function deleteTestPurchases(
   sql: postgres.Sql | postgres.TransactionSql,
   invitationIds: string[],
 ) {
-  await sql`DELETE FROM jobs WHERE type='payment-confirmation' AND payload->>'orderId' IN
+  await sql`DELETE FROM jobs WHERE type IN ('payment-confirmation','paper-invitation') AND payload->>'orderId' IN
     (SELECT id::text FROM payment_orders WHERE invitation_id=ANY(${sql.array(invitationIds)}::uuid[]))`;
   await sql`DELETE FROM payment_webhook_events WHERE order_id IN
     (SELECT id FROM payment_orders WHERE invitation_id=ANY(${sql.array(invitationIds)}::uuid[]))`;

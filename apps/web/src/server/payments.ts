@@ -271,8 +271,8 @@ export async function applyPayment(
               "ORDER_MISMATCH",
               "To‘langan dizayn yoki tadbir almashtirilgan.",
             );
-          // Image purchases grant download access; the first actual download
-          // locks the event. They never publish a website or allocate a URL.
+          // Image purchases grant final-export access; Telegram fulfillment or
+          // an owned download locks the event. They never publish a website.
           if (templateById(data.templateId)?.format !== "image") {
             await publishInvitationInTransaction(
               savepoint,
