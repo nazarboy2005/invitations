@@ -34,7 +34,7 @@ test("image designs declare required slots and discard fields outside their comp
   assert.deepEqual(normalizeInvitation(saved), saved);
   for (const template of TEMPLATES.filter(t => t.format === "image")) {
     const c = templateCapabilities(template.id);
-    for (const field of ["people", "eventLabel", "message", "venueName"] as const) {
+    for (const field of ["people", "venueName"] as const) {
       assert.ok(IMAGE_REQUIRED_FIELDS.includes(field));
       assert.ok(c.imageFields?.includes(field), `${template.id}: ${field}`);
     }

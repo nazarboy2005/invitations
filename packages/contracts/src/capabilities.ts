@@ -12,11 +12,9 @@ export type ImageContentField =
   | "landmark"
   | "greeting"
   | "hosts";
-// Required for every image design; location can be a written address or a map point.
+// Core image fields; wording, headings, signatures and QR are design-specific.
 export const IMAGE_REQUIRED_FIELDS = [
   "people",
-  "eventLabel",
-  "message",
   "startsAt",
   "timezone",
   "venueName",

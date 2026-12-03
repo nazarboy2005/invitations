@@ -6,7 +6,7 @@ Existing designs are retained for the user to compare before requesting removal.
 
 | Design | Composition | Isolated package |
 | --- | --- | --- |
-| Mayin novda | Sage botanical engraving spanning the top, airy ivory paper, centered calligraphy, asymmetric date/QR footer | `apps/web/src/templates/mayin-novda` |
+| Mayin novda | Sage botanical engraving spanning the top, airy ivory paper, centered calligraphy and compact weekday/day/time band | `apps/web/src/templates/mayin-novda` |
 | Gulbarg | Watercolor rose crown, sculptural ivory side folds, blush panel, bottom-center sprig | `apps/web/src/templates/gulbarg` |
 
 These are original compositions, not reference-source integrations. Built-in
@@ -17,10 +17,14 @@ reference-site runtime or external asset/font/API dependency in either design.
 
 ## Shared data and delivery
 
-Both isolated layouts map localized `people[0..1]`, `eventLabel`, optional
-`greeting`, `message`, `hosts`, `startsAt`/`timezone`, `venueName`, `address` and
-`landmark`. The shared renderer generates the location QR locally, using the
-saved Yandex destination and existing immutable short links on owned exports.
+Both layouts map localized `people[0..1]`, `startsAt`/`timezone`, `venueName`,
+`address` and `landmark`. Gulbarg also maps `message` above the names and an optional
+centered `hosts` signature beneath the venue. Neither design uses a QR, greeting,
+event heading or filler footer. Mayin novda omits paragraph and signature fields.
+The capability registry, Studio and save/export validation follow these choices;
+previously authored hidden data survives switching. The revised composition and
+verification evidence are in `rearranged/README.md`; initial screenshots below
+record the original implementation before the user's layout correction.
 Calligraphy supports Latin and Cyrillic through local font subsets. Empty fields
 stay empty; bounded typesetting rejects excessive text rather than clipping it.
 

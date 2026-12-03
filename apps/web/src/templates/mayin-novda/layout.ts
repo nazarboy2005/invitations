@@ -4,7 +4,7 @@ import {
   type StaticImageDesign,
 } from "../static-design";
 
-/** An uninterrupted engraved canopy; final coordinates are 1500 × 2100. */
+/** Quiet botanical card: names, date and venue only; 1500 × 2100. */
 export const mayinNovda: StaticImageDesign = {
   folder: "mayin-novda",
   background: "background.png",
@@ -13,51 +13,27 @@ export const mayinNovda: StaticImageDesign = {
   qrPaper: "#faf9f4",
   qr: { x: 1000, y: 1780, size: 180 },
   calligraphy: true,
-  composition: `<svg class="composition" width="1500" height="2100" viewBox="0 0 1500 2100" fill="none" stroke="#8b9b96" stroke-width="1.5"><path d="M520 1375v140m460-140v140 M320 1738h860" opacity=".6"/></svg>`,
+  composition: `<svg class="composition" width="1500" height="2100" viewBox="0 0 1500 2100" fill="none" stroke="#8b9b96" stroke-width="1.8"><path d="M550 1465v145m400-145v145" opacity=".65"/></svg>`,
   slots(invitation, locale) {
-    const { c, upper, month, year, day, weekday, time, address, and, labels } =
+    const { c, upper, month, year, day, weekday, time, address, and } =
       staticContent(invitation, locale);
     return [
-      s("eventLabel", upper(c.eventLabel), 300, 655, 900, 45, 28, 23, {
-        tracking: 5,
-      }),
-      s("people.0", c.people[0] ?? "", 245, 725, 1010, 165, 152, 63, {
+      s("people.0", c.people[0] ?? "", 245, 795, 1010, 200, 174, 65, {
         font: "calligraphy",
       }),
-      s("and", and, 665, 898, 170, 58, 52, 40, { italic: true }),
-      s("people.1", c.people[1] ?? "", 245, 980, 1010, 165, 152, 63, {
+      s("and", and, 665, 1020, 170, 65, 58, 42, { italic: true }),
+      s("people.1", c.people[1] ?? "", 245, 1110, 1010, 200, 174, 65, {
         font: "calligraphy",
       }),
-      s("greeting", c.greeting, 275, 1180, 950, 50, 33, 26, { italic: true }),
-      s(
-        "message",
-        c.message,
-        275,
-        c.greeting.trim() ? 1240 : 1180,
-        950,
-        c.greeting.trim() ? 105 : 165,
-        34,
-        27,
-        { lineHeight: 1.28 },
-      ),
-      s("date.weekday", upper(weekday), 275, 1400, 215, 50, 28, 21, {
+      s("date.weekday", upper(weekday), 245, 1510, 265, 55, 30, 22, {
         tracking: 2,
       }),
-      s("time", time, 275, 1460, 215, 45, 32, 26),
-      s("date.month", month, 555, 1350, 390, 40, 29, 23, { tracking: 4 }),
-      s("date.day", day, 555, 1390, 390, 135, 128, 100),
-      s("date.year", year, 1010, 1410, 215, 65, 39, 30, { tracking: 5 }),
-      s("venueName", c.venueName, 300, 1570, 900, 65, 44, 30),
-      s("address", address, 300, 1640, 900, 75, 31, 24, { lineHeight: 1.22 }),
-      s("hosts", c.hosts, 320, 1780, 605, 70, 33, 25, {
-        align: "left",
-        italic: true,
-      }),
-      s("qrLabel", labels.qr, 320, 1860, 605, 50, 31, 25, {
-        align: "left",
-        italic: true,
-      }),
-      s("qrHint", labels.scan, 320, 1920, 605, 45, 25, 21, { align: "left" }),
+      s("time", time, 990, 1510, 265, 55, 35, 28),
+      s("date.month", month, 575, 1400, 350, 45, 32, 25, { tracking: 4 }),
+      s("date.day", day, 575, 1455, 350, 140, 140, 108),
+      s("date.year", year, 575, 1610, 350, 45, 32, 27, { tracking: 5 }),
+      s("venueName", c.venueName, 260, 1770, 980, 80, 48, 32),
+      s("address", address, 260, 1870, 980, 100, 35, 27, { lineHeight: 1.3 }),
     ];
   },
 };

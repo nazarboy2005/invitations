@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import jsQR from "jsqr";
 import { LOCALES, type Invitation } from "../packages/contracts/src/index";
-import { normalizeInvitation } from "../packages/contracts/src/capabilities";
+import {
+  normalizeInvitation,
+  templateCapabilities,
+} from "../packages/contracts/src/capabilities";
 import { yandexMapUrl } from "../packages/contracts/src/maps";
 import { createTemplatePreviewSample } from "../apps/web/src/modules/catalog/preview-sample";
 import { renderStaticImage } from "../apps/web/src/server/static-image-renderer";
@@ -29,6 +32,7 @@ const shortUrl = "https://fotiha.uz/Ab12Cd34";
 const posters: Buffer[] = [];
 for (const id of ids) {
   const design = STATIC_IMAGE_DESIGNS[id];
+  const hasQr = !!templateCapabilities(id).locationQr;
   const sample = normalizeInvitation(createTemplatePreviewSample(id));
   async function decode(png: Buffer, scale = 1) {
     const { data, info } = await sharp(png)
@@ -47,7 +51,10 @@ for (const id of ids) {
     // The public poster's QR must resolve to the canonical sample venue, never
     // the synthetic short URL used to verify payload encoding below.
     const png = await renderStaticImage(sample, "uz-Latn", false);
-    assert.equal(await decode(png), yandexMapUrl(sample.venue));
+    assert.equal(
+      await decode(png),
+      hasQr ? yandexMapUrl(sample.venue) : undefined,
+    );
     const poster = await sharp(png)
       .resize(750, 1050)
       .webp({ quality: 93 })
@@ -71,7 +78,7 @@ for (const id of ids) {
     const metadata = await sharp(png).metadata();
     assert.equal(metadata.width, 1500);
     assert.equal(metadata.height, 2100);
-    assert.equal(await decode(png), shortUrl);
+    assert.equal(await decode(png), hasQr ? shortUrl : undefined);
     await sharp(png)
       .resize(750, 1050)
       .webp({ quality: 93 })
@@ -163,19 +170,23 @@ for (const id of ids) {
   const c = written.content["uz-Latn"];
   assert.equal(
     await decode(await renderStaticImage(written, "uz-Latn", false)),
-    yandexMapUrl(
-      written.venue,
-      [c.venueName, c.address, c.landmark].filter(Boolean).join(", "),
-    ),
+    hasQr
+      ? yandexMapUrl(
+          written.venue,
+          [c.venueName, c.address, c.landmark].filter(Boolean).join(", "),
+        )
+      : undefined,
   );
   const overflow = structuredClone(sample);
-  overflow.content["uz-Latn"].message = "Overflow ".repeat(900);
+  if (templateCapabilities(id).imageFields?.includes("message"))
+    overflow.content["uz-Latn"].message = "Overflow ".repeat(900);
+  else overflow.content["uz-Latn"].people[0] = "Overflow ".repeat(900);
   await assert.rejects(
     renderStaticImage(overflow, "uz-Latn", false),
     /sig‘madi/,
   );
   console.log(
-    `PASS ${id}: four locales, long names, Fotiha/empty optionals, timezone, QR, preview/export, overflow`,
+    `PASS ${id}: four locales, long names, Fotiha/empty optionals, timezone, ${hasQr ? "QR" : "no QR"}, preview/export, overflow`,
   );
 }
 await sharp({

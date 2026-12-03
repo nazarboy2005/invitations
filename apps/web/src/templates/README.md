@@ -1,5 +1,12 @@
 # Invitation templates
 
+Paper/image designs do not need every shared detail. Choose only fields that suit
+the composition, including whether family names or a QR belong at all. Keep the
+capability registry, Studio inputs and save/export validation aligned with that
+choice. A QR instruction belongs directly above/below its code, with venue details
+nearby; avoid filler footer copy. See the user requirement under “Template catalog
+and switching” in `IMPLEMENTATION_DECISIONS.md`.
+
 **Mayin novda** and **Gulbarg** are original paper invitation compositions inspired
 by the user's botanical and layered-rose images, explicitly requested as new
 designs rather than exact copies. Their isolated private packages, local fonts,

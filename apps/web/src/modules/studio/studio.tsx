@@ -1026,6 +1026,8 @@ export function Studio({
     );
   const capabilities = templateCapabilities(invitation.templateId);
   const inputs = capabilities.inputs;
+  const hasInvitationMessage = !capabilities.imageFields || capabilities.imageFields.includes("message");
+  const hasWording = inputs.eventLabel || inputs.greeting || hasInvitationMessage;
   const content = getContent(invitation, locale);
   // Placeholder copy follows the Uzbek Latin editor UI, independently of the
   // invitation language currently being authored.
@@ -1943,7 +1945,7 @@ export function Studio({
                     </span>
                     <span className={styles.mobileStepTitle}>{item.short}</span>
                   </strong>
-                  <small>{item.note}</small>
+                  <small>{index === 1 && !hasWording ? "Ismlar" : item.note}</small>
                 </span>
               </button>
             ))}
@@ -2049,7 +2051,7 @@ export function Studio({
             <div key={section} className={styles.stepContent}>
             <div className={styles.editorIntro}>
               <h1>{sections[section].title}</h1>
-              <p>{sections[section].description}</p>
+              <p>{section === 1 && !hasWording ? "Tadbir egalarining ismlarini kiriting." : sections[section].description}</p>
             </div>
             <div aria-live="polite">
               {notice && (
@@ -2108,7 +2110,7 @@ export function Studio({
 
             {section === 1 && capabilities.hasRenderer && (
               <div className={styles.scheduleSections}>
-                <StudioSection id="studio-people-title" title="Tadbir egalari" description="Ismlar va taklif etuvchi mezbonlar." icon={Users}>
+                <StudioSection id="studio-people-title" title="Tadbir egalari" description={inputs.hosts ? "Ismlar va taklif etuvchi mezbonlar." : "Tadbir egalarining ismlari."} icon={Users}>
                 <div className={styles.twoColumns}>
                   {personFields.map((name, index) => (
                     <Field
@@ -2191,7 +2193,7 @@ export function Studio({
                   </Field>
                 )}
                 </StudioSection>
-                <StudioSection id="studio-wording-title" title="Taklif matni" description="Mehmonlarga aytmoqchi bo‘lgan so‘zlaringiz." icon={FileText} disabled={staticLocked}>
+                {hasWording && <StudioSection id="studio-wording-title" title="Taklif matni" description="Mehmonlarga aytmoqchi bo‘lgan so‘zlaringiz." icon={FileText} disabled={staticLocked}>
                 {inputs.eventLabel && <Field
                   label="Tadbir nomi"
                   hint="Bu matn taklifnomada ko‘rinadi."
@@ -2216,7 +2218,7 @@ export function Studio({
                     }
                   />
                 </Field>}
-                <Field label="Taklif matni">
+                {hasInvitationMessage && <Field label="Taklif matni">
                   <textarea
                     value={content.message}
                     maxLength={10000}
@@ -2225,8 +2227,8 @@ export function Studio({
                       updateContent({ message: event.target.value })
                     }
                   />
-                </Field>
-                </StudioSection>
+                </Field>}
+                </StudioSection>}
                 {capabilities.story > 0 && (
                   <StudioSection id="studio-story-title" title="Hikoyangiz" description="Har bir til uchun hikoya boblarini alohida kiriting." icon={BookOpen}>
                     <div className={styles.groupHeader}>

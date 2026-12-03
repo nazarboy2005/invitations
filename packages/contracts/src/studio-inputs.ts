@@ -69,6 +69,7 @@ function unsupportedSlots(invitation: Invitation): Slot[] {
     for (const field of ["hosts", "greeting", "eventLabel"] as const)
       add(c.inputs[field] && (!c.imageFields || c.imageFields.includes(field)), [...path, field], "");
     add(c.inputs.greeting && !c.imageFields, [...path, "personalGreeting"], "");
+    add(!c.imageFields || c.imageFields.includes("message"), [...path, "message"], "");
     add(c.program && c.inputs.programHeading, [...path, "programHeading"], "");
     add(c.program, [...path, "programTitles"], {});
     add(c.program && c.inputs.programDescriptions, [...path, "programDescriptions"], {});

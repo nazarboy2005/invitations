@@ -13,9 +13,12 @@ import { completeInvitation } from "../tests/fixtures/publication";
 const release = process.argv.includes("--release");
 const origin = process.env.STATIC_QA_ORIGIN ?? "http://127.0.0.1:3001";
 assert.ok(["127.0.0.1", "localhost"].includes(new URL(origin).hostname));
+const outArg = process.argv.find((arg) => arg.startsWith("--out="))?.slice(6);
 const out = fileURLToPath(
   new URL(
-    `../docs/templates/two-paper-invitations-verification/${release ? "release/" : ""}`,
+    outArg
+      ? `../${outArg}/`
+      : `../docs/templates/two-paper-invitations-verification/${release ? "release/" : ""}`,
     import.meta.url,
   ),
 );
@@ -39,7 +42,7 @@ const invitations = ids.map((templateId) => {
     longitude: 69.279,
     mapUrl: "https://yandex.uz/maps/?ll=69.279%2C41.311&z=16",
   };
-  return invitation;
+  return normalizeInvitation(invitation);
 });
 const unpaid = normalizeInvitation({
   ...completeInvitation(),

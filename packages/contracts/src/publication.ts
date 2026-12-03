@@ -69,7 +69,7 @@ export function publicationIssues(invitation: Invitation): PublicationIssue[] {
         1,
         locale,
       );
-    if (!content?.message.trim())
+    if ((!capabilities.imageFields || capabilities.imageFields.includes("message")) && !content?.message.trim())
       add(
         `content.${locale}.message`,
         `${label}: taklif matnini kiriting.`,
