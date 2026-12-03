@@ -1535,17 +1535,6 @@
   flex-shrink: 0;
   color: var(--primary);
 }
-.loading {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 10px;
-  color: var(--primary);
-  background: var(--bg);
-  font-size: 13px;
-}
 .spinner {
   animation: spin 1s linear infinite;
 }

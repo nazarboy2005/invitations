@@ -95,6 +95,7 @@ import {
   type TemplateCategory,
 } from "@taklifnoma/contracts";
 import styles from "./studio.module.css";
+import { BrandLoadingScreen } from "@/components/brand-loading-screen";
 import { StudioTemplatePicker } from "./studio-template-picker";
 import { TemplateFormatSwitch, type TemplateFormat } from "@/modules/catalog/template-format-switch";
 import { OptionalSection } from "./optional-section";
@@ -392,6 +393,7 @@ export function Studio({
     }
     return globalThis.fetch(input, init);
   }
+  const [openingFinished, setOpeningFinished] = useState(false);
   const [invitation, setInvitationState] = useState<Invitation | null>(null);
   const [singleContactType, setSingleContactType] = useState("phone");
   useEffect(() => {
@@ -1017,13 +1019,17 @@ export function Studio({
         ?.focus();
   }, [authIdentity]);
 
-  if (!invitation || !previewInvitation)
-    return (
-      <div className={styles.loading}>
-        <LoaderCircle size={24} className={styles.spinner} />
-        <p>Taklifnomangiz tayyorlanmoqda…</p>
-      </div>
-    );
+  const openingLoader = !openingFinished ? (
+    <BrandLoadingScreen
+      ready={!!invitation && !!previewInvitation}
+      onComplete={() => setOpeningFinished(true)}
+      label="Studio ochilmoqda…"
+      fullscreen
+      data-studio-loader
+    />
+  ) : null;
+
+  if (!invitation || !previewInvitation) return <>{openingLoader}</>;
   const capabilities = templateCapabilities(invitation.templateId);
   const inputs = capabilities.inputs;
   const hasInvitationMessage = !capabilities.imageFields || capabilities.imageFields.includes("message");
@@ -1769,7 +1775,9 @@ export function Studio({
   }
 
   return (
-    <div className={styles.studio}>
+    <>
+      {openingLoader}
+    <div className={styles.studio} data-studio-content inert={!openingFinished} aria-hidden={!openingFinished}>
       <header className={styles.topbar}>
         <Link
           href="/dashboard"
@@ -4624,5 +4632,6 @@ export function Studio({
         </div>
       )}
     </div>
+    </>
   );
 }

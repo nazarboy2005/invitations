@@ -36,3 +36,8 @@
     animation: cycleClock var(--cycle-duration) linear both !important;
   }
 }
+
+.overlay[data-fullscreen="true"] {
+  position: fixed;
+  z-index: 200;
+}
