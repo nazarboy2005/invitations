@@ -414,7 +414,6 @@ export function TemplateGallery({
                     )}
                     <span className={cardStyles.caption}>
                       <span className={cardStyles.name}>{template.name}</span>
-                      {template.format === "image" && <span>Rasm · 5:7</span>}
                       <span className={cardStyles.description}>
                         {template.description}
                       </span>

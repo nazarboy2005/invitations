@@ -505,7 +505,7 @@ const TEMPLATE_DEFINITIONS: Omit<TemplateDefinition, "visitorFeatures">[] = [
   {
     id: "oq-atirgul",
     name: "Oq atirgul",
-    description: "Nozik atirgul naqshlari bilan bezatilgan rasm taklifnoma.",
+    description: "Nozik atirgul naqshlari bilan bezatilgan",
     previewImage: "/templates/oq-atirgul/preview.webp",
     categoryIds: ["wedding"],
     supportedEventTypes: ["wedding", "fotiha"],
@@ -518,7 +518,7 @@ const TEMPLATE_DEFINITIONS: Omit<TemplateDefinition, "visitorFeatures">[] = [
   {
     id: "lola-maktubi",
     name: "Lola maktubi",
-    description: "Bordo lola naqshlari tushirilgan nafis rasm taklifnoma.",
+    description: "Bordo lola naqshlari bilan bezatilgan",
     previewImage: "/templates/lola-maktubi/preview.webp",
     categoryIds: ["wedding"],
     supportedEventTypes: ["wedding", "fotiha"],
@@ -531,7 +531,7 @@ const TEMPLATE_DEFINITIONS: Omit<TemplateDefinition, "visitorFeatures">[] = [
   {
     id: "moviy-ravoq",
     name: "Moviy ravoq",
-    description: "Moviy koshinli ravoqdan ilhomlangan rasm taklifnoma.",
+    description: "Moviy koshinli ravoqdan ilhomlangan",
     previewImage: "/templates/moviy-ravoq/preview.webp",
     categoryIds: ["wedding"],
     supportedEventTypes: ["wedding", "fotiha"],
@@ -544,7 +544,7 @@ const TEMPLATE_DEFINITIONS: Omit<TemplateDefinition, "visitorFeatures">[] = [
   {
     id: "sahar-ifori",
     name: "Sahar ifori",
-    description: "Iliq ranglar va nafis gullar bilan ishlangan rasm taklifnoma.",
+    description: "Iliq ranglar va nafis gullar bilan ishlangan",
     previewImage: "/templates/sahar-ifori/preview.webp",
     categoryIds: ["wedding"],
     supportedEventTypes: ["wedding", "fotiha"],
