@@ -3,7 +3,7 @@ import path from "node:path";
 import { chromium, type BrowserContext } from "playwright-core";
 import type { Invitation, Locale } from "@taklifnoma/contracts";
 import QRCode from "qrcode";
-import { yandexMapUrl } from "@taklifnoma/contracts/maps";
+import { hasExactVenueLocation, yandexMapUrl } from "@taklifnoma/contracts/maps";
 import { templateCapabilities } from "@taklifnoma/contracts/capabilities";
 import { IMAGE_SIZE } from "../templates/oq-atirgul/layout";
 import { ivoryRoseCalligraphy } from "../templates/oq-atirgul/composition";
@@ -107,13 +107,7 @@ export async function renderStaticImage(
   try {
     const a = await loadAssets(invitation.templateId);
     const slots = design.slots(invitation, locale);
-    const content = invitation.content[locale];
-    const destination = yandexMapUrl(
-      invitation.venue,
-      [content.venueName, content.address, content.landmark]
-        .filter(Boolean)
-        .join(", "),
-    );
+    const destination = hasExactVenueLocation(invitation.venue) ? yandexMapUrl(invitation.venue) : "";
     const qrDestination = qrUrl ?? destination;
     const qr =
       templateCapabilities(invitation.templateId).locationQr && destination
@@ -141,6 +135,7 @@ export async function renderStaticImage(
       *{box-sizing:border-box}html,body{margin:0;width:1500px;height:2100px;overflow:hidden}body{background:#f6efdf url(data:${a.backgroundType};base64,${a.background}) center/100% 100%;color:${design.ink};font-family:Card,serif}
       .slot{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;line-height:1.2}
       .text{max-width:100%}.composition{position:absolute;inset:0;pointer-events:none}
+      ${qr ? "" : "[data-location-qr]{display:none}"}
       .location-qr{position:absolute;left:${design.qr.x}px;top:${design.qr.y}px;width:${design.qr.size}px;height:${design.qr.size}px;image-rendering:pixelated}
       .watermark{position:absolute;color:#786f5d;opacity:.24;font:23px Arial,sans-serif;letter-spacing:4px;transform:rotate(-30deg);white-space:nowrap}
       </style></head><body>${design.composition ?? ""}${qr ? `<img class="location-qr" src="${qr}" alt="">` : ""}${slots

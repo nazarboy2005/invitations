@@ -282,6 +282,7 @@ export const invitationSchema = z
       latitude: z.number().min(-90).max(90).nullable(),
       longitude: z.number().min(-180).max(180).nullable(),
       mapUrl: safeUrl,
+      placeUri: z.string().max(4000).regex(/^ymapsbm1:\/\/(?:org|geo)\?[^\s<>]+$/).optional(),
     }),
     program: z
       .array(z.object({ id: z.string().max(100), time: z.string().max(10) }))

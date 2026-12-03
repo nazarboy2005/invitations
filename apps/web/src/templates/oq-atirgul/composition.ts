@@ -6,8 +6,8 @@ export const ivoryRoseComposition = `
     <path d="M666 788h64m160 0h64"/>
     <path d="M345 1205h790M345 1380h790"/>
     <path d="M520 1233v112M853 1233v112" opacity=".6"/>
-    <path d="M329 1727h-8v37m242-37h8v37M321 1916v37h8m234 0h8v-37"/>
-    <path d="M595 1728h83"/>
+    <path data-location-qr d="M329 1727h-8v37m242-37h8v37M321 1916v37h8m234 0h8v-37"/>
+    <path data-location-qr d="M595 1728h83"/>
   </g>
 </svg>`;
 export const ivoryRoseCalligraphy = [

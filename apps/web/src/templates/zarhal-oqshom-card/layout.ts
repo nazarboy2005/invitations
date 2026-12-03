@@ -14,8 +14,8 @@ export const zarhalOqshom: StaticImageDesign = {
   displayFont: true,
   composition: `<svg class="composition" width="1500" height="2100" viewBox="0 0 1500 2100" fill="none" stroke="#bf9b5e" stroke-width="1.5">
     <path d="M240 1300h1020 M240 1515h1020 M450 1340v130 M960 1340v130 M240 1905h1020" opacity=".65"/>
-    <path d="M1028 1663h249v249h-249Z M1020 1655h265v265h-265Z"/>
-    <path d="M1010 1940h285m-266 10h247m-218 10h189" opacity=".45"/>
+    <path data-location-qr d="M1028 1663h249v249h-249Z M1020 1655h265v265h-265Z"/>
+    <path data-location-qr d="M1010 1940h285m-266 10h247m-218 10h189" opacity=".45"/>
   </svg>`,
   slots(invitation, locale) {
     const { c, upper, month, year, day, time, address, and, labels } =

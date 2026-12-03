@@ -16,7 +16,8 @@ export const saharIfori: StaticImageDesign = {
   composition: `<svg class="composition" width="1500" height="2100" viewBox="0 0 1500 2100" fill="none" stroke="#b39b73" stroke-width="1.4">
     <path d="M620 347h100m60 0h100 M738 347q12-17 24 0-12 17-24 0Z" opacity=".7"/>
     <path d="M310 1190h360m160 0h360 M310 1405h880 M600 1230v135 M900 1230v135" opacity=".6"/>
-    <path d="M730 1190q20-13 40 0-20 13-40 0Z M255 1750h35m-35 0v35m225-35h-35m35 0v35m-225 185h35m-35 0v-35m225 35h-35m35 0v-35" opacity=".7"/>
+    <path d="M730 1190q20-13 40 0-20 13-40 0Z" opacity=".7"/>
+    <path data-location-qr d="M255 1750h35m-35 0v35m225-35h-35m35 0v35m-225 185h35m-35 0v-35m225 35h-35m35 0v-35" opacity=".7"/>
   </svg>`,
   slots(invitation, locale) {
     const { c, upper, month, year, day, weekday, time, address, and, labels } =

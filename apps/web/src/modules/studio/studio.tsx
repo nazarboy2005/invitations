@@ -106,6 +106,8 @@ import { DateTimePicker, TimePicker } from "@/components/date-time-picker";
 import { readBrowserDraft, saveBrowserDraft, deleteBrowserDraft } from "./draft-storage";
 import { PlaceSearch } from "./place-search";
 import { VenueLink } from "./venue-link";
+import { issueTargetPath } from "./issue-target";
+import { useIssueReveal } from "./use-issue-reveal";
 import { AnorInvitation } from "@/templates/anor";
 import { isMarxabaTemplate, MarxabaInvitation } from "@/templates/marxaba";
 import { isInvitateTemplate, InvitateInvitation } from "@/templates/invitate";
@@ -308,11 +310,13 @@ function Field({
   label,
   icon,
   hint,
+  issuePath,
   children,
 }: {
   label: string;
   icon?: React.ReactNode;
   hint?: string;
+  issuePath?: string;
   children: React.ReactNode;
 }) {
   if (
@@ -323,14 +327,14 @@ function Field({
       children.type === TimePicker)
   )
     return (
-      <div className={styles.field}>
+      <div className={styles.field} data-issue-path={issuePath} tabIndex={issuePath ? -1 : undefined}>
         <span className={icon ? styles.fieldLabel : undefined}>{icon}{label}</span>
         {children}
         {hint && <small>{hint}</small>}
       </div>
     );
   return (
-    <label className={styles.field}>
+    <label className={styles.field} data-issue-path={issuePath} tabIndex={issuePath ? -1 : undefined}>
       <span className={icon ? styles.fieldLabel : undefined}>{icon}{label}</span>
       {children}
       {hint && <small>{hint}</small>}
@@ -439,6 +443,7 @@ export function Studio({
   const [section, setSection] = useState(0);
   const [chosenFormat, setChosenFormat] = useState<TemplateFormat | null>(null);
   const editorScroll = useRef<HTMLDivElement>(null);
+  const { revealIssue, clearIssueReveal, issueAnnouncement } = useIssueReveal(editorScroll);
   useLayoutEffect(() => {
     // Reset after the next step is committed, before focus/scroll anchoring.
     editorScroll.current?.scrollTo({ top: 0, behavior: "instant" });
@@ -456,6 +461,14 @@ export function Studio({
   const [manualPaymentLink, setManualPaymentLink] = useState(false);
   const [paymentLinkNotice, setPaymentLinkNotice] = useState("");
   const [publishIssues, setPublishIssues] = useState<PublicationIssue[]>([]);
+  useEffect(() => {
+    if (!invitation) return;
+    const current = publicationIssues(normalizeInvitation(invitation));
+    setPublishIssues(previous => {
+      const remaining = previous.filter(issue => current.some(item => item.path === issue.path));
+      return remaining.length === previous.length ? previous : remaining;
+    });
+  }, [invitation]);
   const [publicUrl, setPublicUrl] = useState<string>();
   const pendingAction = useRef<"save" | "save-and-exit" | "publish" | "download">("save");
   const operationInFlight = useRef(false);
@@ -1761,6 +1774,7 @@ export function Studio({
     }
   }
   function goToSection(next: number) {
+    clearIssueReveal();
     setSection(next);
     setPreviewTarget(next === 2 ? "location" : "names");
     setMobilePreview(false);
@@ -1769,38 +1783,13 @@ export function Studio({
       ?.removeAttribute("open");
   }
   function goToIssue(issue: PublicationIssue) {
+    if (!invitation) return;
     if (issue.locale) setLocale(issue.locale);
     goToSection(issue.section);
     const feature = issue.path.split(".")[0];
-    const target =
-      feature === "gift" ||
-      feature === "music" ||
-      feature === "rsvp" ||
-      feature === "gallery" ||
-      feature === "contacts"
-        ? feature
-        : null;
-    if (target)
-      requestAnimationFrame(() => {
-        const section = document.querySelector<HTMLElement>(
-          `main section[data-preview-target="${target}"]`,
-        );
-        const disclosure = section?.querySelector<HTMLButtonElement>(
-          "button[aria-controls]",
-        );
-        if (!section || !disclosure) return;
-        if (disclosure.getAttribute("aria-expanded") !== "true")
-          disclosure.click();
-        setPreviewTarget(target);
-        section.scrollIntoView({ block: "center", behavior: "instant" });
-        requestAnimationFrame(() => {
-          const contentId = disclosure.getAttribute("aria-controls");
-          document
-            .getElementById(contentId ?? "")
-            ?.querySelector<HTMLElement>("input, select, textarea, button")
-            ?.focus({ preventScroll: true });
-        });
-      });
+    if (["gift", "music", "rsvp", "gallery", "contacts"].includes(feature))
+      setPreviewTarget(feature as PreviewTarget);
+    revealIssue(issueTargetPath(issue, invitation), issue.message);
   }
 
   return (
@@ -1986,6 +1975,7 @@ export function Studio({
         >
           <fieldset className={styles.editorFields} disabled={busy}>
             <div className={styles.editorScroll} ref={editorScroll}>
+            <span className={styles.srOnly} role="status" aria-live="polite">{issueAnnouncement}</span>
             {adminContext && (
               <section
                 className="inline-note"
@@ -2141,6 +2131,7 @@ export function Studio({
                             : `${index + 1}-ism`
                       }
                       key={index}
+                      issuePath={`people.${index}`}
                     >
                       <div className={styles.inlineInput}>
                         <input
@@ -2212,14 +2203,13 @@ export function Studio({
                 </StudioSection>
                 {hasWording && <StudioSection id="studio-wording-title" title="Taklif matni" description="Mehmonlarga aytmoqchi bo‘lgan so‘zlaringiz." icon={FileText} disabled={staticLocked}>
                 {inputs.eventLabel && <Field
+                  issuePath="eventLabel"
                   label="Tadbir nomi"
                   hint="Bu matn taklifnomada ko‘rinadi."
                 >
                   <input
-                    value={
-                      content.eventLabel ||
-                      defaultEventLabel(invitation.eventType, locale)
-                    }
+                    value={content.eventLabel}
+                    placeholder={defaultEventLabel(invitation.eventType, locale)}
                     maxLength={300}
                     onChange={(event) =>
                       updateContent({ eventLabel: event.target.value })
@@ -2235,7 +2225,7 @@ export function Studio({
                     }
                   />
                 </Field>}
-                {hasInvitationMessage && <Field label="Taklif matni">
+                {hasInvitationMessage && <Field label="Taklif matni" issuePath="message">
                   <textarea
                     value={content.message}
                     maxLength={10000}
@@ -2783,7 +2773,10 @@ export function Studio({
                   <div><h2 id="studio-date-title">Sana va vaqt</h2><p>Tadbir qachon boshlanadi?</p></div>
                   <small>Asosiy</small>
                 </div>
-                <Field label="Tadbir boshlanishi">
+                {readiness.some(issue => issue.path === "timezone") && <Field label="Vaqt mintaqasi" issuePath="timezone" hint="Masalan, Asia/Tashkent">
+                  <input value={invitation.timezone} onChange={event => update({ timezone: event.target.value })} />
+                </Field>}
+                <Field label="Tadbir boshlanishi" issuePath="startsAt">
                   <DateTimePicker
                     value={invitation.startsAt}
                     disabled={contentExpired}
@@ -2833,7 +2826,7 @@ export function Studio({
                             }
                           />
                         </Field>
-                        <Field label="Sana">
+                        <Field label="Sana" issuePath="secondaryEvent.date">
                           <input
                             type="date"
                             disabled={identityLocked}
@@ -2861,7 +2854,7 @@ export function Studio({
                             }
                           />
                         </Field>
-                        <VenueLink venue={{ latitude: pulauData.secondaryEvent.latitude ?? null, longitude: pulauData.secondaryEvent.longitude ?? null, mapUrl: pulauData.secondaryEvent.mapUrl, placeUri: pulauData.secondaryEvent.placeUri }}
+                        <VenueLink issuePath="secondaryEvent.mapUrl" venue={{ latitude: pulauData.secondaryEvent.latitude ?? null, longitude: pulauData.secondaryEvent.longitude ?? null, mapUrl: pulauData.secondaryEvent.mapUrl, placeUri: pulauData.secondaryEvent.placeUri }}
                           nameInput={<Field label="Joy nomi">
                           <PlaceSearch value={pulauData.secondaryEvent.venueName} locale={locale} label="Qo‘shimcha tadbir joyi"
                             confirmed={hasVenuePoint({ latitude: pulauData.secondaryEvent.latitude ?? null, longitude: pulauData.secondaryEvent.longitude ?? null })}
@@ -2901,11 +2894,12 @@ export function Studio({
                 {capabilities.maps && (<section className={styles.scheduleCard} aria-labelledby="studio-venue-title">
                 <div className={styles.scheduleHeading}>
                   <span><MapPin size={19} /></span>
-                  <div><h2 id="studio-venue-title">Manzil</h2><p>{isImage ? "Tanlangan Yandex manzili rasmga QR kod sifatida tushadi." : "Mehmonlar uchun joy va yo‘l-yo‘riq."}</p></div>
+                  <div><h2 id="studio-venue-title">Manzil</h2><p>{isImage ? capabilities.locationQr ? "QR kod uchun Yandex Maps orqali aniq joyni tanlang." : "Joy nomi bilan birga to‘liq manzilni yozing yoki xaritadan joy tanlang. Bu dizaynda QR kod yo‘q." : "Mehmonlar uchun joy va yo‘l-yo‘riq."}</p></div>
                   <small>Asosiy</small>
                 </div>
-                <VenueLink venue={invitation.venue} name={content.venueName} locale={locale}
+                <VenueLink venue={invitation.venue} name={content.venueName} locale={locale} required={!!capabilities.locationQr}
                   nameInput={<Field
+                  issuePath="venueName"
                   label="To‘yxona yoki joy nomi"
                 >
                   <PlaceSearch
@@ -2928,12 +2922,9 @@ export function Studio({
                   } : current)}
                   onNameChange={venueName => updateContent({ venueName })} />
                 <div className={styles.venueDetails}>
-                <Field label="To‘liq manzil" icon={<MapPinned size={14} aria-hidden="true" />}>
-                  <textarea value={content.address} rows={2} maxLength={1000}
-                    onChange={event => setInvitation(current => current ? {
-                      ...current, venue: { latitude: null, longitude: null, mapUrl: "" },
-                      content: { ...current.content, [locale]: { ...getContent(current, locale), address: event.target.value } },
-                    } : current)} />
+                <Field label="To‘liq manzil" issuePath="address" icon={<MapPinned size={14} aria-hidden="true" />}>
+                  <textarea value={content.address} rows={2} maxLength={1000} aria-describedby="studio-address-help"
+                    onChange={event => updateContent({ address: event.target.value })} />
                 </Field>
                 {(!capabilities.imageFields || capabilities.imageFields.includes("landmark")) && <Field label="Mo‘ljal va yo‘l-yo‘riq" icon={<Signpost size={14} aria-hidden="true" />}>
                   <textarea
@@ -2947,13 +2938,14 @@ export function Studio({
                   />
                 </Field>}
                 </div>
+                <p id="studio-address-help" className={styles.help}>{capabilities.locationQr ? "QR kod uchun xaritadagi aniq joyni tanlang. Yozma manzilni alohida tahrirlashingiz mumkin." : "To‘liq manzilni yozing yoki Yandex Maps orqali joyni tanlang. Ikkalasini kiritish shart emas."}</p>
                 {hasVenuePoint(invitation.venue) && <div className={styles.venueSelection}>
                   <iframe key={`${invitation.venue.latitude},${invitation.venue.longitude}`} title="Tanlangan joy — Yandex Maps"
                     src={`/maps/venue?latitude=${invitation.venue.latitude}&longitude=${invitation.venue.longitude}&lang=${locale}&destination=${encodeURIComponent(yandexMapUrl(invitation.venue))}`}
                     loading="lazy" />
                 </div>}
                 </section>)}
-                {capabilities.program && (<section className={styles.scheduleCard} aria-labelledby="studio-program-title">
+                {capabilities.program && (<section className={styles.scheduleCard} aria-labelledby="studio-program-title" data-issue-path="program" tabIndex={-1}>
                 <div className={styles.scheduleHeading}>
                   <span><ListOrdered size={19} /></span>
                   <div><h2 id="studio-program-title">Tadbir dasturi</h2><p>Kun tartibi va har bir bosqich vaqti.</p></div>
@@ -2990,6 +2982,7 @@ export function Studio({
                       <span className={styles.timelineDot} />
                       <div className={styles.programPreview}>
                         <div className={styles.programPreviewLine}>
+                          <div data-issue-path={`program.${item.id}.time`} tabIndex={-1}>
                           <TimePicker
                             compact
                             value={item.time}
@@ -3001,6 +2994,8 @@ export function Studio({
                               })
                             }
                           />
+                          </div>
+                          <div className={styles.issueTargetInline} data-issue-path={`program.${item.id}.title`} tabIndex={-1}>
                           <input
                             className={styles.programPreviewInput}
                             aria-label="Dastur bandi nomi"
@@ -3016,6 +3011,7 @@ export function Studio({
                             }
                             placeholder={placeholders.programItem}
                           />
+                          </div>
                           <button
                             type="button"
                             className={styles.programDeleteButton}
@@ -3258,6 +3254,7 @@ export function Studio({
                   />
                 </Field>
                 {catalogNote && <p className={styles.help}>{catalogNote}</p>}
+                <div data-issue-path="templateId" tabIndex={-1}>
                 <StudioTemplatePicker
                   invitation={invitation}
                   templates={compatibleTemplates}
@@ -3268,6 +3265,7 @@ export function Studio({
                     setInvitation(switchTemplate(invitation, id))
                   }
                 />
+                </div>
                 {identityLocked && (
                   <p className={styles.help}>
                     {isImage ? "Yuklab olingan rasm taklifnomada dizaynni almashtirib bo‘lmaydi." : "Nashr qilingan taklifnomada dizaynni almashtirish hozircha mavjud emas."}
@@ -3322,7 +3320,7 @@ export function Studio({
                   </label>
 
                   {invitation.gallery.slice(0, capabilities.gallery).map((image, index) => (
-                    <div className={styles.galleryRow} key={image.id}>
+                    <div className={styles.galleryRow} key={image.id} data-issue-path={`gallery.${index}.url`} tabIndex={-1}>
                       <div
                         className={styles.imageThumb}
                         style={{
@@ -3750,7 +3748,7 @@ export function Studio({
                   }}
                 >
                   <div className={styles.optionBody}>
-                      <Field label="Karta raqami">
+                      <Field label="Karta raqami" issuePath="gift.cardNumber">
                         <input
                           inputMode="numeric"
                           value={invitation.gift.cardNumber}
@@ -3765,7 +3763,7 @@ export function Studio({
                           }
                         />
                       </Field>
-                      <Field label="Karta egasining ismi">
+                      <Field label="Karta egasining ismi" issuePath="gift.cardHolder">
                         <input
                           value={invitation.gift.cardHolder}
                           maxLength={300}
@@ -3872,7 +3870,7 @@ export function Studio({
                     <div
                       className={`${styles.optionBody} ${styles.twoColumns}`}
                     >
-                      <Field label="Javob berish muddati">
+                      <Field label="Javob berish muddati" issuePath="rsvp.deadline">
                         <input
                           type="date"
                           value={invitation.rsvp.deadline}
@@ -3946,7 +3944,7 @@ export function Studio({
                       }} />
                   </Field>}
                   <div className={styles.twoColumns}>
-                    {capabilities.phone && (capabilities.contactLimit !== 1 || singleContactType === "phone") && (<Field label="Telefon raqami">
+                    {capabilities.phone && (capabilities.contactLimit !== 1 || singleContactType === "phone") && (<Field label="Telefon raqami" issuePath="contacts.phoneNumber">
                       <input
                         type="tel"
                         autoComplete="tel"
@@ -3964,7 +3962,7 @@ export function Studio({
                         }
                       />
                     </Field>)}
-                    {capabilities.telegram && (capabilities.contactLimit !== 1 || singleContactType === "telegram") && (<Field label="Telegram nomi">
+                    {capabilities.telegram && (capabilities.contactLimit !== 1 || singleContactType === "telegram") && (<Field label="Telegram nomi" issuePath="contacts.telegramUsername">
                       <input
                         type="text"
                         autoComplete="username"

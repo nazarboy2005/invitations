@@ -15,6 +15,7 @@ const tokens = [randomToken(), randomToken()];
 let invitation = normalizeInvitation({
   ...completeInvitation(),
   templateId: "oq-atirgul",
+    venue: { latitude: 41.3, longitude: 69.2, mapUrl: "" },
 });
 async function request(
   route: string,

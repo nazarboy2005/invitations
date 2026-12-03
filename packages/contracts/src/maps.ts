@@ -12,6 +12,21 @@ export function hasVenuePoint(venue: Pick<VenueLocation, "latitude" | "longitude
     Math.abs(venue.latitude) <= 90 && Math.abs(venue.longitude) <= 180;
 }
 
+/** A QR must identify a place, rather than open an unconfirmed text search. */
+export function hasExactVenueLocation(venue: VenueLocation): boolean {
+  if (hasVenuePoint(venue)) return true;
+  try {
+    const url = new URL(venue.mapUrl);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        !/^(?:www\.)?yandex\.(?:uz|ru|com)$/.test(url.hostname) || !/^\/maps(?:\/|$)/.test(url.pathname)) return false;
+    if (/^\/maps\/(?:org|geo)\/(?:[^/]+\/)*\d+\/?$/.test(url.pathname)) return true;
+    const point = url.searchParams.get("pt") ?? url.searchParams.get("whatshere[point]");
+    if (!point) return false;
+    const [longitude, latitude] = point.split(",");
+    return !!longitude?.trim() && !!latitude?.trim() && hasVenuePoint({ latitude: Number(latitude), longitude: Number(longitude) });
+  } catch { return false; }
+}
+
 export function yandexMapUrl(venue: VenueLocation, query = ""): string {
   const url = new URL("https://yandex.uz/maps/");
   url.searchParams.set("lang", "uz_UZ");

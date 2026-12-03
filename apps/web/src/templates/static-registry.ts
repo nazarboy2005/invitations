@@ -28,6 +28,7 @@ export const STATIC_IMAGE_DESIGNS: Readonly<Record<string, StaticImageDesign>> =
       qrInk: "#12392f",
       qrPaper: "#fffdf7",
       qr: ZUMRAD_NAQSH_QR,
+      composition: `<svg class="composition" width="1500" height="2100" viewBox="0 0 1500 2100" aria-hidden="true"><rect data-location-qr x="625" y="1713" width="250" height="250" rx="5" fill="#f8f0dc" stroke="#d6bf83" stroke-width="2"/></svg>`,
       slots: zumradNaqshSlots,
     },
     "zarhal-oqshom-card": zarhalOqshom,

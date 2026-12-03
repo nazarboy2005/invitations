@@ -28,6 +28,7 @@ test("5,000 UZS image checkout grants one-event PNG downloads without website pu
   let invitation = normalizeInvitation({
     ...completeInvitation(),
     templateId: "oq-atirgul",
+    venue: { latitude: 41.3, longitude: 69.2, mapUrl: "" },
   });
   const originalFetch = globalThis.fetch;
   const originalCwd = process.cwd();

@@ -5,7 +5,7 @@ import {
   type Locale,
 } from "@taklifnoma/contracts";
 import { templateCapabilities } from "@taklifnoma/contracts/capabilities";
-import { yandexMapUrl } from "@taklifnoma/contracts/maps";
+import { hasExactVenueLocation, yandexMapUrl } from "@taklifnoma/contracts/maps";
 
 const BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -78,11 +78,9 @@ export async function shortenYandexDestination(destination: string) {
 
 export async function staticInvitationQrUrl(invitation: Invitation, locale: Locale) {
   if (!templateCapabilities(invitation.templateId).locationQr) return "";
+  if (!hasExactVenueLocation(invitation.venue)) return "";
   const content = invitation.content[locale];
   if (!content) return "";
-  const destination = yandexMapUrl(
-    invitation.venue,
-    [content.venueName, content.address, content.landmark].filter(Boolean).join(", "),
-  );
+  const destination = yandexMapUrl(invitation.venue);
   return destination ? shortenYandexDestination(destination) : "";
 }

@@ -3687,3 +3687,40 @@
 @media (prefers-reduced-motion: reduce) { .venueSelection { animation: none; } }
 .realPreview[data-format="image"]{display:grid;place-items:center;background:#e9e3d8;padding:20px}
 .realPreview[data-format="image"]>div{height:auto;max-width:100%;aspect-ratio:5/7;margin:auto}
+.editor [data-issue-reveal] {
+  position: relative;
+  isolation: isolate;
+}
+.editor [data-issue-path]:focus {
+  outline: none;
+}
+.editor [data-issue-reveal]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 2;
+  border-radius: 14px;
+  background: rgb(90 90 90 / 14%);
+  pointer-events: none;
+  opacity: 0;
+}
+.editor [data-issue-reveal="pulse"]::after {
+  animation: issueReveal 650ms ease-in-out 2;
+}
+.editor [data-issue-reveal="still"]::after {
+  opacity: 1;
+}
+.issueTargetInline {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+@keyframes issueReveal {
+  0%, 100% { opacity: 0; }
+  40%, 60% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor [data-issue-reveal="pulse"]::after {
+    animation: none;
+    opacity: 1;
+  }
+}

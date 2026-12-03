@@ -20,6 +20,5 @@
   <use href="#corner" x="108" y="1992" transform="rotate(-90 108 1992)"/><use href="#corner" x="1392" y="1992" transform="rotate(180 1392 1992)"/>
   <path d="M570 285h120m120 0h120M720 285l30-15 30 15-30 15z" fill="none" stroke="#dbc887" stroke-width="2"/>
   <path d="M570 1638h120m120 0h120M720 1638l30-15 30 15-30 15z" fill="none" stroke="#dbc887" stroke-width="2"/>
-  <rect x="625" y="1713" width="250" height="250" rx="5" fill="#f8f0dc" stroke="#d6bf83" stroke-width="2"/>
   <path d="M730 1992h40m-20-20v40" stroke="#dbc887" stroke-width="2"/>
 </svg>

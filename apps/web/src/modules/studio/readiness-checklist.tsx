@@ -10,10 +10,11 @@ const groups = [
   { title: "Qo‘shimcha imkoniyatlar", icon: Settings2 },
 ];
 function fieldLabel(issue: PublicationIssue) {
+  if (issue.path === "venue.mapUrl") return issue.message.includes("QR") ? "QR kod uchun joylashuv" : "Yandex Maps havolasi";
   if (issue.path.startsWith("program.")) return `Dastur · ${Number(issue.path.split(".")[1]) + 1}-band vaqti`;
   if (issue.path.includes(".programTitles.")) return "Dastur bandi nomi";
   const field = issue.path.split(".").at(-1);
-  return ({ people: "Ismlar", message: "Taklif matni", eventLabel: "Tadbir nomi", venueName: "Tadbir joyi", address: "Manzil", startsAt: "Sana va vaqt", timezone: "Vaqt mintaqasi" } as Record<string, string>)[field ?? ""] ?? issue.message;
+  return ({ people: "Ismlar", message: "Taklif matni", eventLabel: "Tadbir nomi", venueName: "Tadbir joyi", address: "To‘liq manzil yoki xarita", startsAt: "Sana va vaqt", timezone: "Vaqt mintaqasi" } as Record<string, string>)[field ?? ""] ?? issue.message;
 }
 
 export function ReadinessChecklist({ issues, onSelect }: {

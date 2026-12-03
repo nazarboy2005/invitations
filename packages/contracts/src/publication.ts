@@ -1,6 +1,7 @@
 import { LANGUAGE_NAMES, type Invitation, type Locale } from "./index";
 import { secondaryCeremony } from "./policies";
 import { templateCapabilities } from "./capabilities";
+import { hasExactVenueLocation, hasVenuePoint } from "./maps";
 
 export type PublicationIssue = {
   path: string;
@@ -83,19 +84,20 @@ export function publicationIssues(invitation: Invitation): PublicationIssue[] {
         2,
         locale,
       );
-    if (
+    if (!capabilities.locationQr &&
       !content?.address.trim() &&
       !invitation.venue.mapUrl &&
-      (invitation.venue.latitude === null ||
-        invitation.venue.longitude === null)
+      !hasVenuePoint(invitation.venue)
     )
       add(
         `content.${locale}.address`,
-        `${label}: manzil yoki xarita joylashuvini kiriting.`,
+        `${label}: to‘liq manzilni yozing yoki Yandex Maps orqali joyni tanlang.`,
         2,
         locale,
       );
   }
+  if (capabilities.locationQr && !hasExactVenueLocation(invitation.venue))
+    add("venue.mapUrl", "QR kod uchun Yandex Maps orqali aniq joyni tanlang yoki joy havolasini kiriting.", 2);
   if (
     invitation.gift.enabled &&
     (!invitation.gift.cardNumber.trim() || !invitation.gift.cardHolder.trim())

@@ -46,6 +46,8 @@ export function OptionalSection({
       ref={sectionRef}
       className={styles.optionalSection}
       data-preview-target={target}
+      data-issue-path={target}
+      tabIndex={-1}
       onBlurCapture={(event) => {
         const nextTarget = event.relatedTarget;
         if (nextTarget instanceof Node && !sectionRef.current?.contains(nextTarget))

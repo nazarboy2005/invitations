@@ -95,7 +95,7 @@ test("admin-owned event access never trusts client roles or changes provider pay
   async function draft(owner: SessionUser, image = false) {
     const invitation = normalizeInvitation({
       ...completeInvitation(),
-      ...(image ? { templateId: "oq-atirgul" } : {}),
+      ...(image ? { templateId: "oq-atirgul", venue: { latitude: 41.3, longitude: 69.2, mapUrl: "" } } : {}),
     });
     await sql`INSERT INTO invitations(id,owner_id,template_id,data) VALUES(${invitation.id},${owner.id},${invitation.templateId},${sql.json(invitation)})`;
     return invitation;
