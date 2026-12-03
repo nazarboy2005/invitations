@@ -1,5 +1,10 @@
 # Three original static stationery designs — 2026-11-05
 
+Historical verification report. Lola maktubi and Moviy ravoq were permanently
+removed on 2026-12-04, including their source, artwork and QA image copies.
+Their original registration migrations remain history only. Sahar ifori remains
+available; the current verification scripts target surviving designs.
+
 The user approved the revised Oq atirgul and requested three additional static
 designs with freely different arrangements. These are original compositions;
 there is no external reference template or runtime to compare against.

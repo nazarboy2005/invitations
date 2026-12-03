@@ -22,8 +22,6 @@ const stationery = (overrides: SourceOverrides = {}): TemplateCapabilities => so
 export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapabilities> = {
   "mayin-novda": stationery({ imageFields: ["people", "venueName", "address", "landmark"], locationQr: false }),
   "gulbarg": stationery({ imageFields: ["people", "message", "venueName", "address", "landmark", "hosts"], locationQr: false }),
-  "lola-maktubi": stationery(),
-  "moviy-ravoq": stationery(),
   "zarhal-oqshom-card": stationery(),
   "sahar-ifori": stationery(),
   "oq-atirgul": source({ imageFields: ["people", "eventLabel", "message", "venueName", "address", "landmark"], locationQr: true, maps: true, music: false, wishes: false, gallery: 0, program: false, dressCode: false, story: 0, gift: false, receipts: false, phone: false, telegram: false, rsvp: "none", people: 2, artists: 0, rsvpDeadline: false }),

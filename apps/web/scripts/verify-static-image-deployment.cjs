@@ -13,17 +13,19 @@ for (const route of ["static-images/preview", "invitations/[id]/image"]) {
   );
   const files = JSON.parse(fs.readFileSync(manifest, "utf8")).files;
   for (const suffix of [
-    "src/templates/ivory-rose-card/assets/background.png",
-    "src/templates/ivory-rose-card/assets/regular.ttf",
-    "src/templates/ivory-rose-card/assets/italic.ttf",
-    ...["lola-maktubi", "moviy-ravoq-card", "zarhal-oqshom-card", "sahar-ifori"].flatMap(
-      (id) => [
-        `src/templates/${id}/assets/background.${id === "zarhal-oqshom-card" ? "svg" : "png"}`,
-        `src/templates/${id}/assets/regular.ttf`,
-        `src/templates/${id}/assets/italic.ttf`,
-      ],
-    ),
-    ...["ivory-rose-card", "lola-maktubi", "sahar-ifori"].flatMap((id) =>
+    ...[
+      "oq-atirgul",
+      "zumrad-naqsh",
+      "zarhal-oqshom-card",
+      "sahar-ifori",
+      "mayin-novda",
+      "gulbarg",
+    ].flatMap((id) => [
+      `src/templates/${id}/assets/background.${["zarhal-oqshom-card", "zumrad-naqsh"].includes(id) ? "svg" : "png"}`,
+      `src/templates/${id}/assets/regular.ttf`,
+      `src/templates/${id}/assets/italic.ttf`,
+    ]),
+    ...["oq-atirgul", "sahar-ifori", "mayin-novda", "gulbarg"].flatMap((id) =>
       ["latin", "latin-ext", "cyrillic", "cyrillic-ext"].map(
         (subset) => `src/templates/${id}/assets/calligraphy-${subset}.woff2`,
       ),
@@ -41,6 +43,14 @@ for (const route of ["static-images/preview", "invitations/[id]/image"]) {
       `${route}: missing runtime file ${suffix}`,
     );
   }
+  assert.ok(
+    !files.some((file) =>
+      /(?:lola-maktubi|moviy-ravoq(?:-card)?)\//.test(
+        file.replaceAll("\\", "/"),
+      ),
+    ),
+    `${route}: removed paper templates must not be packaged`,
+  );
 }
 console.log(
   "Static image packaging verified: private artwork, both fonts and browser runtime in both routes.",

@@ -1,8 +1,6 @@
 import { imageSlots, IMAGE_LOCATION_QR } from "./oq-atirgul/layout";
 import { ivoryRoseComposition } from "./oq-atirgul/composition";
 import { zumradNaqshSlots, ZUMRAD_NAQSH_QR } from "./zumrad-naqsh/layout";
-import { lolaMaktubi } from "./lola-maktubi/layout";
-import { moviyRavoq } from "./moviy-ravoq/layout";
 import { zarhalOqshom } from "./zarhal-oqshom-card/layout";
 import { saharIfori } from "./sahar-ifori/layout";
 import { mayinNovda } from "./mayin-novda/layout";
@@ -32,8 +30,6 @@ export const STATIC_IMAGE_DESIGNS: Readonly<Record<string, StaticImageDesign>> =
       qr: ZUMRAD_NAQSH_QR,
       slots: zumradNaqshSlots,
     },
-    "lola-maktubi": lolaMaktubi,
-    "moviy-ravoq": moviyRavoq,
     "zarhal-oqshom-card": zarhalOqshom,
     "sahar-ifori": saharIfori,
     "mayin-novda": mayinNovda,

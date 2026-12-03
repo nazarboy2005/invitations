@@ -18,15 +18,15 @@ const out = fileURLToPath(
 );
 await mkdir(out, { recursive: true });
 const sql = getDb();
-const ids = ["lola-maktubi", "moviy-ravoq-card", "sahar-ifori"];
-const names = ["Lola maktubi", "Moviy ravoq", "Sahar ifori"];
+const ids = ["oq-atirgul", "sahar-ifori"];
+const names = ["Oq atirgul", "Sahar ifori"];
 const owner = randomUUID(),
   token = randomToken();
 const invitations = ids.map((templateId) => {
   const i = normalizeInvitation({ ...completeInvitation(), templateId });
   i.content["uz-Latn"].greeting = "Assalomu alaykum, aziz mehmon!";
   i.content["uz-Latn"].hosts = "Nodir va Madina oilalari";
-  return i;
+  return normalizeInvitation(i);
 });
 const retiredInvitation = normalizeInvitation({
   ...completeInvitation(), templateId: "zarhal-oqshom-card",

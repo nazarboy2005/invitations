@@ -46,7 +46,6 @@ test("hidden and edition links resolve without changing saved template IDs", () 
     "xatna-edition": "xatna",
     "royal-burgundy-edition": "baxmal-saroy",
     "ivory-rose-card": "oq-atirgul",
-    "moviy-ravoq-card": "moviy-ravoq",
   })) {
     assert.equal(publicTemplateId(id), slug);
     assert.equal(templateById(slug)?.id, slug);

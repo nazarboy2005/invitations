@@ -27,7 +27,7 @@ const ids = idsArg
   ? idsArg.split(",")
   : process.argv.includes("--sahar-only")
     ? ["sahar-ifori"]
-    : ["lola-maktubi", "moviy-ravoq", "sahar-ifori"];
+    : ["oq-atirgul", "sahar-ifori", "mayin-novda", "gulbarg"];
 const shortUrl = "https://fotiha.uz/Ab12Cd34";
 const posters: Buffer[] = [];
 for (const id of ids) {

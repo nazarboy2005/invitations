@@ -461,14 +461,6 @@
     "width": 1920,
     "height": 1280
   },
-  "/templates/moviy-ravoq/preview.webp": {
-    "url": "/templates/_optimized/a03ed9e1deb02c5b03d6a29a.webp",
-    "kind": "image",
-    "originalBytes": 226972,
-    "bytes": 180742,
-    "width": 750,
-    "height": 1050
-  },
   "/templates/nahor/preview-capture.png": {
     "url": "/templates/_optimized/58f26e11972002f6f4fbd5df.webp",
     "kind": "image",

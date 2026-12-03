@@ -12,8 +12,7 @@ by the user's botanical and layered-rose images, explicitly requested as new
 designs rather than exact copies. Their isolated private packages, local fonts,
 generated artwork and typed layouts use the shared static preview/PNG pipeline.
 Registration/publication: migrations 0246/0247. Verification:
-`docs/templates/two-paper-invitations-verification/README.md`. Existing designs
-are retained for comparison.
+`docs/templates/two-paper-invitations-verification/README.md`.
 
 Every design must declare its real Studio sections, individual text/dress-code
 slots, and repeatable-item limits in the shared capability registry. Studio hides
@@ -45,13 +44,12 @@ Migrations 0222/0223 register and publish only these three. See
 `docs/templates/chorlove-three-verification/README.md` for browser, source,
 catalog and authenticated lifecycle evidence. Existing templates are retained.
 
-**Lola maktubi**, **Moviy ravoq** and **Sahar ifori** are three original static
-stationery compositions. Their private packages live under `lola-maktubi`,
-`moviy-ravoq-card` and `sahar-ifori`. Each has its own artwork, typography,
-field layout, local fonts and QR composition; `static-registry.ts` registers their
-render definitions. They reuse the protected-preview/flat-PNG export pipeline.
-They support wedding/fotiha, including optional greeting and family signatures.
-Registration/publication: migrations 0214/0215 and replacement 0216/0217. The dark
+**Sahar ifori** is an original static stationery composition under `sahar-ifori`,
+with its own artwork, typography, local fonts and QR composition. It supports
+wedding/fotiha, optional greeting and family signatures through the protected
+preview/flat-PNG export pipeline. Lola maktubi and Moviy ravoq have been fully
+removed at the user's request by migration 0248; do not restore their packages.
+Sahar registration/publication: migrations 0216/0217. The dark
 Zarhal oqshom is retired from new selections at the user's request; its isolated
 source is retained for existing invitations. Verification:
 `docs/templates/static-stationery-verification`.
