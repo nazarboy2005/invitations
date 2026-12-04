@@ -32,6 +32,7 @@ import {
 import { toSessionUser } from "./auth";
 import { getOwnedInvitation } from "./invitations";
 import { enqueuePaymentNotifications } from "./payment-notifications";
+import { enqueuePaperInvitation } from "./paper-invitation-notifications";
 import { adminGrantOrderView, findAdminInvitationGrant, grantAdminInvitationAccess, isAdminInvitationOwner } from "./invitation-entitlements";
 
 type Order = {
@@ -132,6 +133,7 @@ export async function createCheckout(
         throw new ApiError(503, "PRICE_UNAVAILABLE", "Dizayn narxi sozlanmagan. Keyinroq qayta urinib ko‘ring.");
       if (templateById(invitation.templateId)?.format !== "image")
         await publishInvitationInTransaction(tx, id, revision, user);
+      else await enqueuePaperInvitation(tx, id);
       return { kind: "grant" as const, id: String(grant.id) };
     }
     const [existing] = await tx<

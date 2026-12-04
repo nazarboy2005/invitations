@@ -14,7 +14,7 @@ import {
 } from "./telegram-delivery";
 import type { downloadStaticImage } from "./static-images";
 
-/** Enqueue with verified payment, without rendering or contacting Telegram. */
+/** Enqueue with verified payment or event-bound admin access; no network calls. */
 export async function enqueuePaperInvitation(
   tx: postgres.TransactionSql,
   invitationId: string,
@@ -33,6 +33,13 @@ export async function enqueuePaperInvitation(
     WHERE i.id=${invitationId} AND i.status='draft' AND p.status='SUCCEEDED'
       AND p.verified_at IS NOT NULL AND p.fulfilled_at IS NOT NULL
     ORDER BY p.created_at LIMIT 1
+    ON CONFLICT(idempotency_key) DO NOTHING`;
+  // Admin access is not a payment and must never fabricate a payment receipt.
+  // Prefer a real purchase above if one exists; both sources share one photo key.
+  await tx`INSERT INTO jobs(type,payload,idempotency_key)
+    SELECT 'paper-invitation',jsonb_build_object('adminGrantId',g.id,'invitationId',i.id),'paper-invitation:'||i.id
+    FROM invitations i JOIN admin_invitation_grants g ON g.invitation_id=i.id AND g.owner_id=i.owner_id
+    WHERE i.id=${invitationId} AND i.status='draft' AND g.template_id=i.template_id
     ON CONFLICT(idempotency_key) DO NOTHING`;
   // A corrected card can recover an exhausted export, but never a rejected or
   // ambiguous Telegram send. Downloads still cannot duplicate a sent message.
@@ -92,11 +99,13 @@ export async function processPaperInvitationNotifications(
         await tx`SELECT j.id,j.payload,j.status,j.attempts FROM jobs j
         WHERE j.type='paper-invitation'
           AND (${options.invitationId ?? null}::uuid IS NULL OR j.payload->>'invitationId'=${options.invitationId ?? null})
-          AND (${options.orderId ?? null}::uuid IS NULL OR j.payload->>'orderId'=${options.orderId ?? null})
+          AND (${options.orderId ?? null}::uuid IS NULL OR j.payload->>'orderId'=${options.orderId ?? null}
+            OR j.payload->>'adminGrantId'=${options.orderId ?? null})
           AND ((j.status='queued' AND j.available_at<=now())
             OR (j.status IN ('preparing','processing') AND j.locked_at<now()-interval '2 minutes'))
-          AND EXISTS(SELECT 1 FROM jobs receipt
-            WHERE receipt.idempotency_key='payment-confirmation:'||(j.payload->>'orderId') AND receipt.status='completed')
+          AND ((j.payload->>'orderId' IS NULL AND j.payload->>'adminGrantId' IS NOT NULL)
+            OR EXISTS(SELECT 1 FROM jobs receipt
+              WHERE receipt.idempotency_key='payment-confirmation:'||(j.payload->>'orderId') AND receipt.status='completed'))
         ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1`;
       if (!row) return null;
       if (row.status === "processing") {
@@ -104,13 +113,15 @@ export async function processPaperInvitationNotifications(
         return { skip: true };
       }
       const [target] =
-        await tx`SELECT i.data,p.identity_snapshot,u.id AS owner_id,u.telegram_user_id,u.display_name,
+        await tx`SELECT i.data,COALESCE(p.identity_snapshot,g.identity_snapshot) AS identity_snapshot,u.id AS owner_id,u.telegram_user_id,u.display_name,
         tc.telegram_chat_id AS chat_id FROM invitations i
-        JOIN payment_orders p ON p.invitation_id=i.id AND p.owner_id=i.owner_id
+        LEFT JOIN payment_orders p ON p.invitation_id=i.id AND p.owner_id=i.owner_id AND p.id=${row.payload.orderId ?? null}
+        LEFT JOIN admin_invitation_grants g ON g.invitation_id=i.id AND g.owner_id=i.owner_id AND g.id=${row.payload.adminGrantId ?? null}
         JOIN users u ON u.id=i.owner_id AND u.disabled_at IS NULL
         JOIN telegram_connections tc ON tc.user_id=u.id AND tc.status='active' AND tc.telegram_chat_id=u.telegram_user_id
-        WHERE i.id=${row.payload.invitationId} AND i.status='draft' AND p.id=${row.payload.orderId}
-          AND p.status='SUCCEEDED' AND p.verified_at IS NOT NULL AND p.fulfilled_at IS NOT NULL`;
+        WHERE i.id=${row.payload.invitationId} AND i.status='draft'
+          AND ((p.status='SUCCEEDED' AND p.verified_at IS NOT NULL AND p.fulfilled_at IS NOT NULL)
+            OR (p.id IS NULL AND g.id IS NOT NULL AND g.template_id=i.template_id))`;
       const parsed = invitationSchema.safeParse(target?.data);
       if (
         !target ||
@@ -132,7 +143,10 @@ export async function processPaperInvitationNotifications(
       };
       return {
         id: String(row.id),
-        orderId: String(row.payload.orderId),
+        orderId: row.payload.orderId ? String(row.payload.orderId) : null,
+        adminGrantId: row.payload.adminGrantId
+          ? String(row.payload.adminGrantId)
+          : null,
         attempts: Number(row.attempts) + 1,
         invitation: parsed.data,
         chatId: String(target.chat_id),
@@ -161,10 +175,13 @@ export async function processPaperInvitationNotifications(
         await sql`UPDATE jobs j SET status='processing',locked_at=now()
         WHERE j.id=${job.id} AND j.status='preparing' AND j.attempts=${job.attempts}
           AND EXISTS(SELECT 1 FROM invitations i JOIN users u ON u.id=i.owner_id
-            JOIN payment_orders p ON p.invitation_id=i.id AND p.owner_id=u.id
-            JOIN telegram_connections tc ON tc.user_id=u.id AND tc.status='active' AND tc.telegram_chat_id=${job.chatId}
+            LEFT JOIN payment_orders p ON p.invitation_id=i.id AND p.owner_id=u.id AND p.id=${job.orderId}
+            LEFT JOIN admin_invitation_grants g ON g.invitation_id=i.id AND g.owner_id=u.id AND g.id=${job.adminGrantId}
+            JOIN telegram_connections tc ON tc.user_id=u.id AND tc.status='active' AND tc.telegram_chat_id=${job.chatId} AND tc.telegram_chat_id=u.telegram_user_id
             WHERE i.id=${job.invitation.id} AND i.owner_id=${job.owner.id} AND i.status='draft'
-              AND u.disabled_at IS NULL AND p.id=${job.orderId} AND p.status='SUCCEEDED' AND p.verified_at IS NOT NULL
+              AND u.disabled_at IS NULL
+              AND ((p.status='SUCCEEDED' AND p.verified_at IS NOT NULL AND p.fulfilled_at IS NOT NULL)
+                OR (p.id IS NULL AND g.id IS NOT NULL AND g.template_id=i.template_id))
               AND (i.data->>'revision')::int=${image.invitation.revision}) RETURNING j.id`;
       if (!claimed.length) {
         await sql`UPDATE jobs SET status='queued',locked_at=NULL,available_at=now()+interval '60 seconds'

@@ -5,6 +5,8 @@ import { verifySameOrigin } from "@/server/auth";
 import { apiError, privateHeaders, readJson } from "@/server/api";
 import { downloadStaticImage, staticImageLimit } from "@/server/static-images";
 import { imageAttachmentHeader } from "@/modules/static-images/filename";
+import { after } from "next/server";
+import { processPaymentNotifications } from "@/server/payment-notifications";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function POST(
@@ -25,6 +27,11 @@ export async function POST(
       locale,
       owner,
     );
+    after(async () => {
+      await Promise.allSettled([
+        processPaymentNotifications({ invitationId: id, limit: 2 }),
+      ]);
+    });
     return new Response(new Uint8Array(bytes), {
       headers: {
         ...privateHeaders,

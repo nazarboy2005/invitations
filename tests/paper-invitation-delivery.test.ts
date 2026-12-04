@@ -14,8 +14,12 @@ import {
   enqueuePaymentNotifications,
   processPaymentNotifications,
 } from "../apps/web/src/server/payment-notifications";
-import { processPaperInvitationNotifications } from "../apps/web/src/server/paper-invitation-notifications";
+import {
+  enqueuePaperInvitation,
+  processPaperInvitationNotifications,
+} from "../apps/web/src/server/paper-invitation-notifications";
 import { downloadStaticImage } from "../apps/web/src/server/static-images";
+import { createCheckout } from "../apps/web/src/server/payments";
 import type { PaperNotificationOptions } from "../apps/web/src/server/paper-invitation-notifications";
 
 // Run production queue/export SQL in embedded PostgreSQL, with external sends
@@ -88,27 +92,30 @@ test("paper payment, final export and ordered Telegram delivery recover without 
     };
   };
   const sent = async () => ({ state: "sent" as const });
-  async function fixture(templateId = "mayin-novda") {
+  async function fixture(
+    templateId = "mayin-novda",
+    access: "paid" | "admin" | "unpaid" = "paid",
+  ) {
     const owner = {
       id: randomUUID(),
       telegramUserId: String(Math.floor(Math.random() * 1e12)),
       displayName: "Isolated paper creator",
-      isAdmin: false,
+      isAdmin: access === "admin",
     };
     const invitation = normalizeInvitation({
       ...completeInvitation(),
       templateId,
     });
-    await sql`INSERT INTO users(id,telegram_user_id,display_name) VALUES(${owner.id},${owner.telegramUserId},${owner.displayName})`;
+    await sql`INSERT INTO users(id,telegram_user_id,display_name,is_admin) VALUES(${owner.id},${owner.telegramUserId},${owner.displayName},${owner.isAdmin})`;
     await sql`INSERT INTO telegram_connections(user_id,telegram_chat_id,status) VALUES(${owner.id},${owner.telegramUserId},'active')`;
     await sql`INSERT INTO invitations(id,owner_id,template_id,data) VALUES(${invitation.id},${owner.id},${templateId},${sql.json(invitation)})`;
-    await grantTestPurchase(sql, invitation, owner.id);
+    if (access === "paid") await grantTestPurchase(sql, invitation, owner.id);
     const [order] =
       await sql`SELECT id FROM payment_orders WHERE invitation_id=${invitation.id}`;
     await sql.begin((tx: any) =>
       enqueuePaymentNotifications(tx, invitation.id),
     );
-    return { owner, invitation, orderId: String(order.id) };
+    return { owner, invitation, orderId: order ? String(order.id) : undefined };
   }
   async function ready(id: string) {
     await sql`UPDATE jobs SET status='completed',completed_at=now() WHERE type='payment-confirmation'
@@ -243,6 +250,218 @@ test("paper payment, final export and ordered Telegram delivery recover without 
           "PNG",
           "stored bytes are encrypted",
         );
+      },
+    );
+
+    await t.test(
+      "admin direct downloads send only one photo without a payment or receipt, including repeat downloads",
+      async () => {
+        const f = await fixture("mayin-novda", "admin");
+        assert.equal(
+          await state(f.invitation.id),
+          undefined,
+          "drafts alone must not send",
+        );
+        // The ordinary admin Studio path skips checkout and grants access during export.
+        await downloadStaticImage(
+          f.invitation.id,
+          f.invitation.revision,
+          "uz-Latn",
+          { ...f.owner, isAdmin: false },
+        );
+        const queued = await state(f.invitation.id);
+        assert.ok(queued.payload.adminGrantId);
+        assert.equal(queued.payload.orderId, undefined);
+        // Cards exported before this fix have a grant/export stamp but no job.
+        await sql`DELETE FROM jobs WHERE id=${queued.id}`;
+        await downloadStaticImage(
+          f.invitation.id,
+          f.invitation.revision,
+          "uz-Latn",
+          f.owner,
+        );
+        assert.equal(
+          (await state(f.invitation.id)).payload.adminGrantId,
+          queued.payload.adminGrantId,
+        );
+        assert.equal(
+          (
+            await sql`SELECT * FROM payment_orders WHERE invitation_id=${f.invitation.id}`
+          ).length,
+          0,
+        );
+        assert.equal(
+          (
+            await sql`SELECT * FROM jobs WHERE type='payment-confirmation' AND payload->>'orderId'=${queued.payload.adminGrantId}`
+          ).length,
+          0,
+        );
+        const messages: string[] = [];
+        assert.equal(
+          await processPaymentNotifications({
+            invitationId: f.invitation.id,
+            send: async () => {
+              assert.fail("admin access must not claim a payment");
+            },
+            paper: {
+              send: async (chat, message) => {
+                assert.equal(chat, f.owner.telegramUserId);
+                assert.match(message.caption, /<b>TEST VENUE<\/b>/);
+                assert.ok(message.photo.length > 0);
+                messages.push("photo");
+                return sent();
+              },
+            },
+          }),
+          1,
+        );
+        assert.deepEqual(messages, ["photo"]);
+        await downloadStaticImage(
+          f.invitation.id,
+          f.invitation.revision,
+          "uz-Latn",
+          f.owner,
+        );
+        assert.equal(
+          await processPaymentNotifications({
+            invitationId: f.invitation.id,
+            send: async () => {
+              assert.fail("no receipt");
+            },
+            paper: {
+              send: async () => {
+                assert.fail("no duplicate photo");
+              },
+            },
+          }),
+          0,
+        );
+        assert.equal((await state(f.invitation.id)).status, "completed");
+      },
+    );
+
+    await t.test(
+      "admin checkout queues the photo and delivery accepts the grant ID without waiting for a receipt",
+      async () => {
+        const f = await fixture("gulbarg", "admin");
+        const grant = await createCheckout(
+          f.invitation.id,
+          f.invitation.revision,
+          500000,
+          f.owner,
+        );
+        assert.equal(
+          (await state(f.invitation.id)).payload.adminGrantId,
+          grant.id,
+        );
+        await createCheckout(
+          f.invitation.id,
+          f.invitation.revision,
+          500000,
+          f.owner,
+        );
+        assert.equal(
+          (
+            await sql`SELECT * FROM jobs WHERE payload->>'invitationId'=${f.invitation.id}`
+          ).length,
+          1,
+        );
+        // Durable event access still works if the admin's role changes later.
+        await sql`UPDATE users SET is_admin=false WHERE id=${f.owner.id}`;
+        assert.equal(
+          await processPaymentNotifications({
+            orderId: grant.id,
+            send: async () => {
+              assert.fail("no invented payment confirmation");
+            },
+            paper: { send: async () => sent() },
+          }),
+          1,
+        );
+        assert.equal((await state(f.invitation.id)).status, "completed");
+        const [row] =
+          await sql`SELECT data FROM invitations WHERE id=${f.invitation.id}`;
+        assert.ok(
+          row.data.imageExportedAt,
+          "automatic delivery finalizes the card",
+        );
+      },
+    );
+
+    await t.test(
+      "an ordinary unpaid invitation or forged client admin flag cannot enqueue or deliver a photo",
+      async () => {
+        const f = await fixture("mayin-novda", "unpaid");
+        await sql.begin((tx: any) =>
+          enqueuePaperInvitation(tx, f.invitation.id),
+        );
+        assert.equal(await state(f.invitation.id), undefined);
+        await assert.rejects(
+          downloadStaticImage(
+            f.invitation.id,
+            f.invitation.revision,
+            "uz-Latn",
+            { ...f.owner, isAdmin: true },
+          ),
+          (error: any) => error.code === "PAYMENT_REQUIRED",
+        );
+        await sql`INSERT INTO jobs(type,payload,idempotency_key) VALUES('paper-invitation',${sql.json({ invitationId: f.invitation.id, adminGrantId: randomUUID() })},${"paper-invitation:" + f.invitation.id})`;
+        await processPaperInvitationNotifications({
+          invitationId: f.invitation.id,
+          exportImage: exportFixture,
+          send: async () => {
+            assert.fail("missing grant cannot authorize delivery");
+          },
+        });
+        assert.equal((await state(f.invitation.id)).status, "skipped");
+      },
+    );
+
+    await t.test(
+      "admin delivery rechecks suspended owners and excludes mismatched event grants",
+      async () => {
+        const f = await fixture("mayin-novda", "admin");
+        await createCheckout(
+          f.invitation.id,
+          f.invitation.revision,
+          500000,
+          f.owner,
+        );
+        await processPaperInvitationNotifications({
+          invitationId: f.invitation.id,
+          exportImage: async (...args) => {
+            await sql`UPDATE users SET disabled_at=now() WHERE id=${f.owner.id}`;
+            return exportFixture(...args);
+          },
+          send: async () => {
+            assert.fail("suspended during preparation");
+          },
+        });
+        assert.equal((await state(f.invitation.id)).status, "queued");
+        await sql`UPDATE jobs SET available_at=now() WHERE id=${(await state(f.invitation.id)).id}`;
+        await processPaperInvitationNotifications({
+          invitationId: f.invitation.id,
+          exportImage: exportFixture,
+          send: sent,
+        });
+        assert.equal((await state(f.invitation.id)).status, "skipped");
+        const changed = await fixture("mayin-novda", "admin");
+        await createCheckout(
+          changed.invitation.id,
+          changed.invitation.revision,
+          500000,
+          changed.owner,
+        );
+        changed.invitation.content["uz-Latn"]!.people = ["Different", "Event"];
+        await sql`UPDATE invitations SET data=${sql.json(changed.invitation)} WHERE id=${changed.invitation.id}`;
+        await processPaperInvitationNotifications({
+          invitationId: changed.invitation.id,
+          exportImage: exportFixture,
+          send: async () => {
+            assert.fail("grant is bound to the original event");
+          },
+        });
+        assert.equal((await state(changed.invitation.id)).status, "skipped");
       },
     );
 
