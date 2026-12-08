@@ -450,6 +450,23 @@ export function Studio({
     editorScroll.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [section]);
   const [mobilePreview, setMobilePreview] = useState(false);
+  const [readinessAttention, setReadinessAttention] = useState(0);
+  useEffect(() => {
+    if (!readinessAttention) return;
+    const frame = requestAnimationFrame(() => {
+      const checklist = editorScroll.current?.querySelector<HTMLElement>("[data-readiness-checklist]");
+      if (!checklist) return;
+      checklist.scrollIntoView({ block: "center", behavior: "instant" });
+      checklist.focus({ preventScroll: true });
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      checklist.getAnimations().forEach(animation => animation.cancel());
+      checklist.animate(
+        [0, -10, 8, -6, 4, -2, 0].map(x => ({ transform: `translateX(${x}px)` })),
+        { duration: 600, easing: "ease-out" },
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [readinessAttention]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1252,11 +1269,10 @@ export function Studio({
     if (action === "publish" || (action === "download" && !repeatSavedDownload)) {
       const issues = publicationIssues(current);
       if (issues.length) {
-        setPublishIssues(issues);
+        setReadinessAttention(value => value + 1);
         setNotice("");
         setError("");
-        goToSection(issues[0].section);
-        if (issues[0].locale) setLocale(issues[0].locale);
+        goToSection(sections.length - 1);
         return;
       }
     }
@@ -1779,6 +1795,48 @@ export function Studio({
       setPreviewTarget(feature as PreviewTarget);
     revealIssue(issueTargetPath(issue, invitation), issue.message);
   }
+
+  const publishAction = (
+    section === sections.length - 1 && invitation.status === "draft" && !invitation.imageExportedAt && (
+                <>
+                  {paymentOrder?.invitationId === invitation.id && paymentOrder.url ? (
+                    <Link
+                      className={styles.saveButton}
+                      href={paymentOrder.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Eye size={16} /> Nashr qilingan taklifnomani ochish
+                    </Link>
+                  ) : (
+                  <button
+                    type="button"
+                    className={styles.saveButton}
+                    onClick={() => void saveOrPublish(isImage ? "download" : "publish")}
+                    disabled={
+                      busy || uploading || !!auth ||
+                      (paymentOrder?.invitationId === invitation.id &&
+                        ["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status))
+                    }
+                  >
+                    <Send size={16} />
+                    {publishing
+                      ? "Tayyorlanmoqda…"
+                      : isImage
+                        ? paidInvitationId === invitation.id
+                          ? "PNG yuklab olish"
+                          : `To‘lash va PNG yuklab olish${selectedTemplate ? ` · ${formatPrice(selectedTemplate.priceMinor)}` : ""}`
+                        : paidInvitationId === invitation.id
+                        ? "Nashrni yakunlash"
+                        : paymentOrder?.invitationId === invitation.id &&
+                            ["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status)
+                          ? "To‘lov kutilmoqda"
+                          : `To‘lash va nashr qilish${selectedTemplate ? ` · ${formatPrice(selectedTemplate.priceMinor)}` : ""}`}
+                  </button>
+                  )}
+                </>
+              )
+  );
 
   return (
     <>
@@ -4191,41 +4249,7 @@ export function Studio({
                       )}
                     </div>
                   )}
-                  {paymentOrder?.invitationId === invitation.id && paymentOrder.url ? (
-                    <Link
-                      className={styles.saveButton}
-                      href={paymentOrder.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Eye size={16} /> Nashr qilingan taklifnomani ochish
-                    </Link>
-                  ) : (
-                  <button
-                    type="button"
-                    className={styles.saveButton}
-                    onClick={() => void saveOrPublish(isImage ? "download" : "publish")}
-                    disabled={
-                      busy || uploading || !!auth || readiness.length > 0 ||
-                      (paymentOrder?.invitationId === invitation.id &&
-                        ["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status))
-                    }
-                  >
-                    <Send size={16} />
-                    {publishing
-                      ? "Tayyorlanmoqda…"
-                      : isImage
-                        ? paidInvitationId === invitation.id
-                          ? "PNG yuklab olish"
-                          : `To‘lash va PNG yuklab olish${selectedTemplate ? ` · ${formatPrice(selectedTemplate.priceMinor)}` : ""}`
-                        : paidInvitationId === invitation.id
-                        ? "Nashrni yakunlash"
-                        : paymentOrder?.invitationId === invitation.id &&
-                            ["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status)
-                          ? "To‘lov kutilmoqda"
-                          : `To‘lash va nashr qilish${selectedTemplate ? ` · ${formatPrice(selectedTemplate.priceMinor)}` : ""}`}
-                  </button>
-                  )}
+
                 </section>
               )}
               </fieldset>
@@ -4249,6 +4273,7 @@ export function Studio({
                   <ChevronRight size={16} />
                 </button>
               ) : null}
+              {publishAction}
             </footer>
           </fieldset>
         </main>
@@ -4525,8 +4550,7 @@ export function Studio({
           </div>
         </aside>
       </div>
-      {section < sections.length - 1 && (
-        <div className={styles.mobileSelectionActions}>
+      <div className={styles.mobileSelectionActions}>
           <button
             type="button"
             className={styles.secondaryButton}
@@ -4535,15 +4559,14 @@ export function Studio({
           >
             <ArrowLeft size={16} /> Orqaga
           </button>
-          <button
+          {section < sections.length - 1 ? <button
             type="button"
             className={styles.saveButton}
             onClick={() => goToSection(section + 1)}
           >
             Davom etish <ChevronRight size={16} />
-          </button>
+          </button> : publishAction}
         </div>
-      )}
       {auth && (
         <div
           className={styles.overlay}

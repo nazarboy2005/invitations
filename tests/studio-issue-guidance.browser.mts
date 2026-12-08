@@ -156,6 +156,25 @@ try {
     invitation.startsAt = "";
     const t = await open(invitation, width, reduced);
     try {
+      await t.review();
+      const pay = t.page.getByRole("button", { name: /To‘lash va PNG/ });
+      const checklist = t.page.locator("[data-readiness-checklist]");
+      assert.ok(await pay.isEnabled());
+      const before = await pay.boundingBox();
+      await t.page.locator('[class*="editorScroll"]').evaluate(el => { el.scrollTop = 0; });
+      assert.deepEqual(await pay.boundingBox(), before, "payment stays fixed while scrolling");
+      if (width === 390) {
+        await t.page.getByRole("button", { name: "Ko‘rinishi", exact: true }).click();
+        assert.ok(await pay.isVisible(), "payment available in preview");
+      }
+      await pay.click();
+      await t.page.waitForFunction("document.activeElement?.hasAttribute('data-readiness-checklist')");
+      assert.ok(await checklist.isVisible());
+      assert.equal(await checklist.evaluate(el => el.getAnimations().length > 0), !reduced);
+      await pay.click();
+      await t.page.waitForTimeout(700);
+      assert.equal(await checklist.evaluate(el => getComputedStyle(el).transform), "none");
+      console.log(`PASS ${width}px: fixed payment, checklist feedback, preview return, reduced=${reduced}`);
       await t.reveal("content.uz-Latn.people", "people.1");
       await t.reveal("content.uz-Latn.message", "message");
       await t.reveal("startsAt", "startsAt");

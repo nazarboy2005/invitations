@@ -21,7 +21,7 @@ export function ReadinessChecklist({ issues, onSelect }: {
   issues: PublicationIssue[];
   onSelect: (issue: PublicationIssue) => void;
 }) {
-  return <div className={styles.readinessChecklist} aria-label="To‘ldirilmagan ma’lumotlar">
+  return <div className={styles.readinessChecklist} data-readiness-checklist tabIndex={-1} role="region" aria-label="To‘ldirilmagan ma’lumotlar">
     <div className={styles.readinessHeading}><strong>Yana ozgina qoldi</strong><span>{issues.length} ta maydon</span></div>
     {groups.map(({ title, icon: Icon }, section) => {
       const items = issues.filter((issue) => issue.section === section);
