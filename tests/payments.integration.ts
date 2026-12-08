@@ -20,7 +20,8 @@ import {
 import { publishInvitation } from "../apps/web/src/server/publication";
 import { type NodzePayment } from "../apps/web/src/server/nodze";
 import { completeInvitation } from "./fixtures/publication";
-import { claimPaymentCompletion, acknowledgePaymentCompletion } from "../apps/web/src/server/payment-recovery";
+import { claimPaymentCompletion, acknowledgePaymentCompletion, recoverOwnerPayment } from "../apps/web/src/server/payment-recovery";
+import { hasDuePaymentRecovery } from "../apps/web/src/server/payment-recovery-hint";
 
 const sql = getDb(),
   originalFetch = globalThis.fetch;
@@ -34,6 +35,7 @@ const stranger = { ...owner, id: randomUUID() };
 const remote = new Map<string, NodzePayment>();
 const requests: Array<{ body: string; key: string }> = [];
 let loseNextResponse = false;
+let providerCalls = 0;
 const secret = "mock-payment-webhook-secret-only";
 before(async () => {
 
@@ -42,6 +44,7 @@ before(async () => {
   process.env.NODZE_API_KEY = "mock-project-key-no-live-credentials";
   process.env.NODZE_WEBHOOK_SECRET = secret;
   globalThis.fetch = async (input, init) => {
+    providerCalls++;
     const url = String(input);
     assert.ok(
       url.startsWith("https://payments.nodze.org/api/v1/payments"),
@@ -392,6 +395,26 @@ test("concurrent payment completions and acknowledgements preserve the account n
     applyPayment({ ...payments[2], status: "SUCCEEDED" }),
   ]);
   assert.equal(await count(), before + 1, "A new success cannot be lost to another popup's acknowledgement");
+});
+
+test("entry recovery atomically throttles concurrent real PostgreSQL callers after a missed webhook", async () => {
+  const d = await draft();
+  const order = await createCheckout(d.id, d.revision, 4900000, owner);
+  const payment = await paymentFor(order.id);
+  payment.status = "SUCCEEDED";
+  await sql`UPDATE payment_orders SET sync_after=now()-interval '1 minute' WHERE id=${order.id}`;
+  assert.equal(await hasDuePaymentRecovery(owner.id), true);
+  assert.equal(await hasDuePaymentRecovery(stranger.id), false);
+  const before = providerCalls;
+  await Promise.all(Array.from({ length: 4 }, () => recoverOwnerPayment(owner.id)));
+  assert.equal(providerCalls, before + 1, "Exactly one caller contacts the provider");
+  assert.equal(await hasDuePaymentRecovery(owner.id), false);
+  const claims = await Promise.all([claimPaymentCompletion(owner.id, order.id), claimPaymentCompletion(owner.id, order.id)]);
+  assert.equal(claims.filter(Boolean).length, 1);
+  const claimed = claims.find(Boolean)!;
+  await acknowledgePaymentCompletion(owner.id, order.id, claimed.claimToken);
+  assert.equal(await claimPaymentCompletion(owner.id, order.id), null);
+  assert.equal((await sql`SELECT id FROM payment_orders WHERE invitation_id=${d.id}`).length, 1);
 });
 
 test("concurrent admin-owned publications create notices without lock upgrades or provider revenue", async () => {

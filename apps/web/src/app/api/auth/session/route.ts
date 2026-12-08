@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getDb } from "@taklifnoma/database";
+import { hasDuePaymentRecovery } from "@/server/payment-recovery-hint";
 import {
   authRoute,
   cookieOptions,
@@ -39,6 +40,7 @@ export async function GET() {
       user: row ? toSessionUser(row) : null,
       configured: true,
       hasUnseenCompletion: !!row && Number(row.unseen_completion_count) > 0,
+      hasPendingPayment: !!row && (await hasDuePaymentRecovery(String(row.id))),
     });
   });
 }

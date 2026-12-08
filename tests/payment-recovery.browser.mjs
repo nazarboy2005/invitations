@@ -80,6 +80,9 @@ test(
         anonymous = false,
         storageDenied = false,
         outstanding = true,
+        due = false,
+        remotePaid = false,
+        delayRecovery = false,
       } = {}) {
         const context = await browser.newContext({
           viewport: { width: 1440, height: 1000 },
@@ -87,6 +90,9 @@ test(
         });
         const state = {
           paid: false,
+          due,
+          remotePaid,
+          recoveries: 0,
           outstanding,
           shown: false,
           claimed: false,
@@ -180,6 +186,7 @@ test(
               json: {
                 user: state.signedIn ? user : null,
                 configured: true,
+                hasPendingPayment: state.signedIn && state.due && !state.paid,
                 hasUnseenCompletion:
                   state.signedIn && state.paid && !state.shown,
               },
@@ -195,6 +202,19 @@ test(
             const body = request.postDataJSON();
             if (!state.signedIn)
               return route.fulfill({ status: 401, json: {} });
+            if (body.action === "recover") {
+              state.recoveries++;
+              if (delayRecovery)
+                await new Promise((resolve) => setTimeout(resolve, 700));
+              state.due = false;
+              if (state.remotePaid) state.paid = true;
+              return route.fulfill({
+                json: {
+                  accountId: user.id,
+                  hasUnseenCompletion: state.paid && !state.shown,
+                },
+              });
+            }
             if (body.action === "check") {
               state.checks++;
               return route.fulfill({
@@ -266,6 +286,115 @@ test(
         assert.ok(fn(), "Expected browser event did not occur");
       };
 
+      await t.test(
+        "a due pending hint recovers a missed webhook on entry, redirects and never replays",
+        async () => {
+          const f = await fixture({ due: true, remotePaid: true });
+          await f.page.goto(origin + "/templates");
+          await f.page.waitForURL("**/dashboard");
+          await f.page.getByRole("dialog").waitFor({ state: "visible" });
+          await waitUntil(() => f.state.shown);
+          assert.equal(f.state.recoveries, 1);
+          await f.page.goto(origin + "/payment/return?payment_status=success");
+          await f.page.waitForURL("**/dashboard**");
+          await f.page.waitForTimeout(200);
+          assert.equal(await f.page.getByRole("dialog").count(), 0);
+          assert.equal(f.state.recoveries, 1);
+          assert.deepEqual(f.errors, []);
+          await f.context.close();
+        },
+      );
+      await t.test(
+        "a still-pending entry checks once without timers, navigation or session-event retries",
+        async () => {
+          const f = await fixture({ due: true });
+          await f.page.clock.install();
+          await f.page.goto(origin + "/templates");
+          await waitUntil(() => f.state.recoveries === 1);
+          await f.page.waitForTimeout(200);
+          await f.page.clock.fastForward(60 * 60_000);
+          await f.page.evaluate((userId) => {
+            window.dispatchEvent(new Event("focus"));
+            document.dispatchEvent(new Event("visibilitychange"));
+            window.dispatchEvent(
+              new CustomEvent("session-changed", {
+                detail: {
+                  userId,
+                  hasPendingPayment: true,
+                  hasUnseenCompletion: false,
+                },
+              }),
+            );
+          }, f.user.id);
+          await f.page.waitForTimeout(150);
+          assert.equal(f.state.recoveries, 1);
+          assert.equal(f.state.claims, 0);
+          assert.equal(new URL(f.page.url()).pathname, "/templates");
+          await f.page.reload();
+          await f.page.waitForTimeout(250);
+          assert.equal(
+            f.state.recoveries,
+            1,
+            "Cooldown hint suppresses requests on subsequent refreshes",
+          );
+          assert.deepEqual(f.errors, []);
+          await f.context.close();
+        },
+      );
+      await t.test(
+        "sign-out during targeted recovery cannot show the previous account's success",
+        async () => {
+          const f = await fixture({
+            due: true,
+            remotePaid: true,
+            delayRecovery: true,
+          });
+          await f.page.goto(origin + "/templates");
+          await waitUntil(() => f.state.recoveries === 1);
+          f.state.signedIn = false;
+          await f.page.evaluate(() =>
+            window.dispatchEvent(
+              new CustomEvent("session-changed", { detail: { userId: null } }),
+            ),
+          );
+          await f.page.waitForTimeout(1000);
+          assert.equal(f.state.claims, 0);
+          assert.equal(await f.page.getByRole("dialog").count(), 0);
+          assert.equal(new URL(f.page.url()).pathname, "/templates");
+          assert.deepEqual(f.errors, []);
+          await f.context.close();
+        },
+      );
+      await t.test("recovery survives soft navigation and a cooldown hint arriving in flight", async () => {
+        const f = await fixture({ due: true, remotePaid: true, delayRecovery: true });
+        await f.page.goto(origin + "/templates");
+        await waitUntil(() => f.state.recoveries === 1);
+        await f.page.evaluate(userId => {
+          window.history.pushState(null, "", "/");
+          window.dispatchEvent(new CustomEvent("session-changed", { detail: { userId, hasPendingPayment: false, hasUnseenCompletion: false } }));
+        }, f.user.id);
+        await f.page.waitForURL("**/dashboard");
+        await f.page.getByRole("dialog").waitFor({ state: "visible" });
+        await waitUntil(() => f.state.shown);
+        assert.equal(f.state.recoveries, 1);
+        assert.deepEqual(f.errors, []);
+        await f.context.close();
+      });
+      await t.test("an unverified changed Telegram launch invalidates in-flight payment recovery", async () => {
+        const f = await fixture({ due: true, remotePaid: true, delayRecovery: true });
+        await f.page.goto(origin + "/templates");
+        await waitUntil(() => f.state.recoveries === 1);
+        f.state.rejectLaunch = true;
+        await f.page.evaluate(() => {
+          window.Telegram.WebApp.initData = "unverified-new-launch";
+          window.dispatchEvent(new Event("hashchange"));
+        });
+        await f.page.waitForTimeout(1100);
+        assert.equal(f.state.claims, 0);
+        assert.equal(await f.page.getByRole("dialog").count(), 0);
+        assert.deepEqual(f.errors, []);
+        await f.context.close();
+      });
       await t.test(
         "a later visit discovers recorded success, redirects and shows only one popup",
         async () => {

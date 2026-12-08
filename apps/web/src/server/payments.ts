@@ -341,7 +341,7 @@ export async function refreshPayment(id: string, userId?: string) {
   const rows = await sql<
     Order[]
   >`UPDATE payment_orders SET
-      sync_after=now()+LEAST(3600,30*power(2,LEAST(reconciliation_attempts,7)))*interval '1 second',
+      sync_after=now()+interval '60 seconds',
       reconciliation_attempts=reconciliation_attempts+1
     WHERE id=${id} AND (${userId ?? null}::uuid IS NULL OR owner_id=${userId ?? null}) AND sync_after<=now()
     AND status NOT IN ('FAILED','CANCELLED','EXPIRED','REFUND_PENDING','PARTIALLY_REFUNDED','REFUNDED') AND fulfilled_at IS NULL RETURNING *`;

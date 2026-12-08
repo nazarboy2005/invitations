@@ -2408,6 +2408,8 @@ export type SessionResponse = {
   configured: boolean;
   /** Server-maintained notification hint; never proof of payment or ownership. */
   hasUnseenCompletion?: boolean;
+  /** This account has a due unresolved order; never payment or role authority. */
+  hasPendingPayment?: boolean;
   missing?: string[];
 };
 

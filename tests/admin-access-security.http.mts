@@ -64,6 +64,7 @@ const migrations = [
   "0249_invitation_completion_notices.sql",
   "0250_acknowledge_only_displayed_completions.sql",
   "0251_event_driven_invitation_completions.sql",
+  "0252_owner_payment_recovery_index.sql",
 ];
 await writeFile(
   path.join(temporary, "seed.json"),
@@ -255,6 +256,15 @@ try {
     await denied(await request("/api/payments/recovery", invalid, "POST", { action: "check" }), 401, "LOGIN_REQUIRED");
   await denied(await request("/api/payments/recovery", admin, "POST", { action: "check" }, { Origin: "https://attacker.invalid" }), 403, "INVALID_ORIGIN");
   await denied(await request("/api/payments/recovery", creator, "POST", { action: "check", ownerId: admin.id, isAdmin: true }), 400, "INVALID_INPUT");
+  for (const invalid of [null, disabled, revoked, expired])
+    await denied(await request("/api/payments/recovery", invalid, "POST", { action: "recover" }), 401, "LOGIN_REQUIRED");
+  await denied(await request("/api/payments/recovery", creator, "POST", { action: "recover", ownerId: admin.id }), 400, "INVALID_INPUT");
+  await denied(await request("/api/payments/recovery", creator, "POST", { action: "recover", isAdmin: true }), 400, "INVALID_INPUT");
+  await denied(await request("/api/payments/recovery", admin, "POST", { action: "recover" }, { Origin: "https://attacker.invalid" }), 403, "INVALID_ORIGIN");
+  const noPending = await request("/api/payments/recovery", creator, "POST", { action: "recover" });
+  checked(noPending.status === 200 && (await noPending.json()).hasUnseenCompletion === false, "Recovery cannot invent an entitlement for an unpaid creator");
+  checked(/no-store/.test(noPending.headers.get("cache-control") || ""), "Targeted recovery remains private");
+  checked((await (await request("/api/auth/session", creator)).json()).hasPendingPayment === false, "No pending order means no browser recovery hint");
   const emptyRecovery = await request("/api/payments/recovery", creator, "POST", { action: "check" });
   checked(emptyRecovery.status === 200 && (await emptyRecovery.json()).completionId === null, "Ordinary recovery cannot manufacture admin access");
   const publication = await request(`/api/invitations/${adminWeb.id}/publish`, admin, "POST", { revision: adminWeb.revision });

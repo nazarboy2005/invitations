@@ -18,7 +18,17 @@ import {
   checkPaymentRecovery,
   claimPaymentCompletion,
   acknowledgePaymentCompletion,
+  recoverOwnerPayment,
 } from "../apps/web/src/server/payment-recovery";
+
+import { hasDuePaymentRecovery } from "../apps/web/src/server/payment-recovery-hint";
+
+test("payment maintenance schedule remains Vercel Hobby-compatible", async () => {
+  const config = JSON.parse(await readFile(new URL("../apps/web/vercel.json", import.meta.url), "utf8"));
+  const cron = config.crons.find((entry: { path: string }) => entry.path === "/api/internal/payments");
+  assert.ok(cron);
+  assert.match(cron.schedule, /^([0-5]?\d) ([01]?\d|2[0-3]) \* \* \*$/, "Hobby requires a single daily minute/hour, without wildcards in either field");
+});
 
 // Production SQL and payment fulfillment in an isolated PostgreSQL engine.
 function tag(client: any): any {
@@ -394,9 +404,22 @@ test("account recovery verifies payments and acknowledges each completion once",
         await sql`UPDATE invitations SET data=${sql.json(item.invitation)} WHERE id=${item.invitation.id}`;
         await sql`UPDATE payment_orders SET sync_after=now()-interval '1 second' WHERE id=${item.order.id}`;
         await refreshPayment(item.order.id, owner.id);
-        assert.equal(providerCalls, calls, "Already verified money needs no provider lookup during fulfillment retry");
-        assert.equal((await checkPaymentRecovery(owner.id)).completionId, null, "Repair cannot replay an acknowledged purchase");
-        assert.equal((await sql`SELECT status FROM invitations WHERE id=${item.invitation.id}`)[0].status, "published");
+        assert.equal(
+          providerCalls,
+          calls,
+          "Already verified money needs no provider lookup during fulfillment retry",
+        );
+        assert.equal(
+          (await checkPaymentRecovery(owner.id)).completionId,
+          null,
+          "Repair cannot replay an acknowledged purchase",
+        );
+        assert.equal(
+          (
+            await sql`SELECT status FROM invitations WHERE id=${item.invitation.id}`
+          )[0].status,
+          "published",
+        );
         assert.equal(
           (
             await sql`SELECT id FROM payment_orders WHERE invitation_id=${item.invitation.id}`
@@ -558,12 +581,109 @@ test("account recovery verifies payments and acknowledges each completion once",
       },
     );
 
+    await db.exec(
+      await readFile(
+        new URL("0252_owner_payment_recovery_index.sql", directory),
+        "utf8",
+      ),
+    );
     await t.test(
-      "worker backoff and lease keep unresolved recovery independent of visits",
+      "entry recovers a missed webhook once, isolates owners and throttles competing tabs",
       async () => {
         const user = await account();
         const item = await purchase(user);
-        for (const seconds of [30, 60, 120]) {
+        const before = providerCalls;
+        assert.equal(await hasDuePaymentRecovery(user.id), false);
+        await sql`UPDATE payment_orders SET sync_after=now()-interval '1 second' WHERE id=${item.order.id}`;
+        assert.equal(await hasDuePaymentRecovery(user.id), true);
+        const other = await account();
+        assert.equal(await hasDuePaymentRecovery(other.id), false);
+        await recoverOwnerPayment(other.id);
+        assert.equal(providerCalls, before);
+        item.payment.status = "SUCCEEDED"; // Intentionally omit webhook.
+        await Promise.all([
+          recoverOwnerPayment(user.id),
+          recoverOwnerPayment(user.id),
+        ]);
+        assert.equal(providerCalls, before + 1);
+        assert.equal(await hasDuePaymentRecovery(user.id), false);
+        assert.equal(
+          (await checkPaymentRecovery(user.id)).completionId,
+          item.order.id,
+        );
+        await acknowledge(user, item.order.id);
+        await recoverOwnerPayment(user.id);
+        assert.equal(providerCalls, before + 1);
+        assert.equal((await checkPaymentRecovery(user.id)).completionId, null);
+      },
+    );
+    await t.test(
+      "provider outage retains the same order and cooldown for later recovery",
+      async () => {
+        const user = await account();
+        const item = await purchase(user);
+        await sql`UPDATE payment_orders SET sync_after=now()-interval '1 second' WHERE id=${item.order.id}`;
+        const before = providerCalls;
+        unavailable = true;
+        assert.equal(
+          (await recoverOwnerPayment(user.id)).hasUnseenCompletion,
+          false,
+        );
+        assert.equal(await hasDuePaymentRecovery(user.id), false);
+        await recoverOwnerPayment(user.id);
+        assert.equal(providerCalls, before + 1);
+        unavailable = false;
+        item.payment.status = "SUCCEEDED";
+        await sql`UPDATE payment_orders SET sync_after=now()-interval '1 second' WHERE id=${item.order.id}`;
+        assert.equal(
+          (await recoverOwnerPayment(user.id)).hasUnseenCompletion,
+          true,
+        );
+        assert.equal(
+          (await sql`SELECT id FROM payment_orders WHERE owner_id=${user.id}`)
+            .length,
+          1,
+        );
+        await acknowledge(user, item.order.id);
+      },
+    );
+    await t.test(
+      "one entry checks one order and skips deleted, terminal, disabled and admin-free events",
+      async () => {
+        const user = await account();
+        await purchase(user);
+      const recent = await purchase(user);
+      recent.payment.status = "SUCCEEDED";
+      await sql`UPDATE payment_orders SET created_at=now()+interval '1 second' WHERE id=${recent.order.id}`;
+        await sql`UPDATE payment_orders SET sync_after=now()-interval '1 minute' WHERE owner_id=${user.id}`;
+        const before = providerCalls;
+        await recoverOwnerPayment(user.id);
+        assert.equal(providerCalls, before + 1);
+      assert.equal((await checkPaymentRecovery(user.id)).completionId, recent.order.id, "An older abandoned attempt must not hide the recent purchase");
+      await acknowledge(user, recent.order.id);
+        await sql`UPDATE invitations SET status='deleted' WHERE owner_id=${user.id}`;
+        assert.equal(await hasDuePaymentRecovery(user.id), false);
+        await recoverOwnerPayment(user.id);
+        assert.equal(providerCalls, before + 1);
+        await sql`UPDATE payment_orders SET status='FAILED' WHERE owner_id=${user.id}`;
+        assert.equal(await hasDuePaymentRecovery(user.id), false);
+        await sql`UPDATE users SET disabled_at=now() WHERE id=${user.id}`;
+        await assert.rejects(
+          recoverOwnerPayment(user.id),
+          (e: any) => e.code === "ACCOUNT_UNAVAILABLE",
+        );
+        assert.equal(await hasDuePaymentRecovery(admin.id), false);
+        await recoverOwnerPayment(admin.id);
+        assert.equal(providerCalls, before + 1);
+      },
+    );
+
+    await t.test(
+      "worker cooldown and lease keep unresolved recovery independent of visits",
+      async () => {
+        const user = await account();
+        const item = await purchase(user);
+        for (const seconds of [60, 60, 60]) {
           await sql`UPDATE payment_orders SET sync_after=now()-interval '1 second' WHERE id=${item.order.id}`;
           await refreshPayment(item.order.id, user.id);
           const [row] =

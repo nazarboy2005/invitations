@@ -22,7 +22,12 @@ const CompletionDialog = dynamic(() =>
   ),
 );
 
-type AccountNotice = { userId: string | null; hasUnseenCompletion: boolean };
+type AccountNotice = {
+  userId: string | null;
+  hasUnseenCompletion: boolean;
+  hasPendingPayment?: boolean;
+};
+type RecoveryResult = { accountId: string; hasUnseenCompletion: boolean };
 class RecoveryError extends Error {
   constructor(readonly status: number) {
     super("Completion unavailable");
@@ -44,7 +49,7 @@ async function recoveryRequest<T>(
   return response.json();
 }
 
-/** Reads the account notification hint; never polls or verifies provider payments. */
+/** Account hints trigger at most one targeted recovery per identity/document. */
 export function PaymentRecovery() {
   const pathname = usePathname();
   const router = useRouter();
@@ -60,6 +65,8 @@ export function PaymentRecovery() {
   const generation = useRef(0);
   const bootstrapped = useRef(false);
   const verifiedLaunch = useRef("");
+  const recoveries = useRef(new Map<string, Promise<RecoveryResult>>());
+  const appliedRecoveries = useRef(new Set<string>());
 
   useEffect(() => {
     if (window.top !== window.self) return;
@@ -74,7 +81,8 @@ export function PaymentRecovery() {
       account.current = value.userId;
       setNotice((current) =>
         current.userId === value.userId &&
-        current.hasUnseenCompletion === value.hasUnseenCompletion
+        current.hasUnseenCompletion === value.hasUnseenCompletion &&
+        current.hasPendingPayment === value.hasPendingPayment
           ? current
           : value,
       );
@@ -102,6 +110,7 @@ export function PaymentRecovery() {
         accept({
           userId: session.user?.id ?? null,
           hasUnseenCompletion: session.hasUnseenCompletion === true,
+          hasPendingPayment: session.hasPendingPayment === true,
         });
       } catch {
         if (!stopped && version === generation.current) {
@@ -122,12 +131,14 @@ export function PaymentRecovery() {
         return;
       if (
         detail.userId === account.current &&
-        typeof detail.hasUnseenCompletion !== "boolean"
+        typeof detail.hasUnseenCompletion !== "boolean" &&
+        typeof detail.hasPendingPayment !== "boolean"
       )
         return;
       accept({
         userId: detail.userId,
         hasUnseenCompletion: detail.hasUnseenCompletion === true,
+        hasPendingPayment: detail.hasPendingPayment === true,
       });
     };
     const launchChanged = () => {
@@ -162,6 +173,56 @@ export function PaymentRecovery() {
       url.pathname + url.search + url.hash,
     );
   }, [pathname]);
+
+  useEffect(() => {
+    const ownerId = notice.userId;
+    if (
+      window.top !== window.self ||
+      !ownerId ||
+      !notice.hasPendingPayment ||
+      completion ||
+      shown.length ||
+      appliedRecoveries.current.has(ownerId)
+    )
+      return;
+    let stopped = false;
+    let busy = false;
+    async function recover() {
+      if (stopped || busy || document.hidden) return;
+      busy = true;
+      const version = generation.current;
+      try {
+        // Share one request across effect remounts, session hints and soft navigation.
+        let request = recoveries.current.get(ownerId!);
+        if (!request) {
+          request = recoveryRequest<RecoveryResult>({ action: "recover" });
+          recoveries.current.set(ownerId!, request);
+        }
+        const result = await request;
+        if (
+          generation.current !== version ||
+          account.current !== ownerId ||
+          result.accountId !== ownerId
+        )
+          return;
+        if (appliedRecoveries.current.has(ownerId!)) return;
+        appliedRecoveries.current.add(ownerId!);
+        setNotice((current) => ({
+          userId: ownerId,
+          hasUnseenCompletion:
+            current.hasUnseenCompletion || result.hasUnseenCompletion === true,
+        }));
+      } catch {
+        // No retry timer. The original order remains recoverable on a later visit.
+      }
+    }
+    void recover();
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [notice.userId, notice.hasPendingPayment, completion, shown.length]);
 
   useEffect(() => {
     if (

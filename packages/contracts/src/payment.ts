@@ -130,6 +130,7 @@ export type PaymentCompletion = InvitationPaymentContext & {
 };
 export type PaymentRecoveryRequest =
   | { action: "check" }
+  | { action: "recover" }
   | { action: "claim"; id?: string }
   | { action: "shown"; id: string; token: string };
 export type PaymentRecoveryStatus = {

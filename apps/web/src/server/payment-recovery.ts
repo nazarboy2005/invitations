@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "@taklifnoma/database";
 import { ApiError } from "./api";
-import { getInvitationPayment, getPaymentOrder } from "./payments";
+import {
+  getInvitationPayment,
+  getPaymentOrder,
+  refreshPayment,
+} from "./payments";
 
 async function activeOwner(ownerId: string) {
   const [owner] =
@@ -14,7 +18,33 @@ async function activeOwner(ownerId: string) {
     );
 }
 
-/** Read recorded notices only. Payment verification runs through webhook/worker. */
+/** Prefer the recent checkout on entry; the daily worker also covers older attempts. */
+export async function recoverOwnerPayment(ownerId: string) {
+  await activeOwner(ownerId);
+  const [order] = await getDb()`SELECT p.id FROM payment_orders p
+    JOIN invitations i ON i.id=p.invitation_id AND i.owner_id=p.owner_id
+    WHERE p.owner_id=${ownerId} AND p.sync_after<=now() AND p.fulfilled_at IS NULL
+      AND p.status IN ('CREATED','PENDING','PROCESSING','REJECTED','SUCCEEDED')
+      AND i.status<>'deleted'
+    ORDER BY p.created_at DESC,p.id DESC LIMIT 1`;
+  if (order) {
+    try {
+      await refreshPayment(String(order.id), ownerId);
+    } catch (error) {
+      // A recorded completion can still be delivered during a provider outage.
+      // refreshPayment retains the original order and its durable cooldown.
+      if (!(error instanceof ApiError)) throw error;
+    }
+  }
+  const [owner] =
+    await getDb()`SELECT unseen_completion_count FROM users WHERE id=${ownerId}`;
+  return {
+    hasUnseenCompletion: Number(owner?.unseen_completion_count) > 0,
+    orderId: order ? String(order.id) : null,
+  };
+}
+
+/** Read recorded notices only; this action never verifies provider payments. */
 export async function checkPaymentRecovery(ownerId: string) {
   await activeOwner(ownerId);
   const sql = getDb();

@@ -2,13 +2,14 @@
 
 ## Final behavior
 
-- Webhooks and scheduled maintenance own payment reconciliation. Page visits,
-  refreshes, focus, and navigation never start payment/provider reconciliation.
+- Webhooks are primary. A due owner-specific session hint permits one targeted
+  recovery on entry; no repeating polling runs on focus or navigation. The daily
+  Hobby cron provides a bounded safety net without external scheduling.
 - Migration 0251 creates durable completion notices on verified payment and
   eligible admin publication/export transitions, in the source transaction.
   Atomic account-count deltas preserve concurrent completions and acknowledgements.
-- The existing account query supplies a boolean notification hint. Without it,
-  the browser sends no completion request. With it, the browser claims an owned
+- Account bootstrap supplies a recorded-completion hint and an indexed due-order
+  hint. Without either, the browser sends no payment request. For success it claims an owned
   recorded notice before redirecting to Taklifnomalarim and displaying the dialog.
 - Acknowledgement follows actual display, with bounded delivery retries. Later
   Click returns do not replay acknowledged notices. Claims expire after abandonment.
@@ -18,10 +19,10 @@
 - Admin-owned event grants remain separate from provider payments and revenue;
   admin editing authority never waives payment for another creator.
 - Maintenance has an atomic expiring worker lease, heartbeat, fair due-order
-  batching and exponential retry backoff. Verified money awaiting publication
+  batching and a shared 60-second provider cooldown. Verified money awaiting publication
   retries fulfillment without another provider lookup.
 
-## Verification
+## Verification before the Hobby revision
 
 - Recovery/identity tests: 19 passed, including stale in-flight session responses,
   claim concurrency/expiry, owner isolation, forged roles/tokens, disabled accounts,
@@ -53,11 +54,51 @@
   zero mismatches after integration tests. This run's disposable accounts removed;
   two unrelated empty November fixtures were left untouched.
 
+## Hobby recovery revision (2026-12-08)
+
+The minute cron below was superseded after Vercel rejected it on Hobby. The
+current configuration is once daily at 00:00 UTC, with webhooks primary and one
+targeted owner-entry recovery for a due pending-payment session hint. Migration
+0252 adds an owner/due partial index; session lookup is indexed and read-only,
+not a provider check. Recovery prioritizes the recent checkout and checks at most
+one order. Provider checks share an atomic 60-second cooldown across tabs,
+refreshes, manual status checks and the daily worker. There is no browser timer.
+The daily worker still handles older due orders in a bounded batch.
+
+Missed webhooks with no authenticated visit wait for the daily safety net. During
+cooldown a later refresh/manual status check may be needed. These are intentional
+tradeoffs of the approved Hobby-only architecture, not immediate background
+reconciliation guarantees. Account hints never grant ownership or admin authority.
+
+### Verification of the Hobby revision
+
+- Production build, TypeScript and deployment asset verification passed.
+- Related payment, notification, session and admin suite: 45 passed, including
+  the daily-cron configuration regression, missed webhook recovery, provider
+  outage/retry, unchanged order identity, cooldown, owner isolation, deleted and
+  disabled accounts, and admin-owned grants without provider/revenue records.
+- Final browser suite: 20 passed, including in-flight sign-out/Telegram launch
+  changes, soft navigation and a concurrent cooldown hint, no repeating polling,
+  no recovery requests on cooldown refreshes, popup acknowledgement/callback
+  replay, and admin image/download presentation.
+- Real PostgreSQL targeted integration: passed. Four concurrent recovery callers
+  made exactly one mocked provider request; competing popup claims produced one
+  winner, acknowledgement prevented replay, and no second order was created.
+  All external requests were intercepted and disposable rows cleaned up.
+- Production HTTP/browser security suite: 1,381 assertions passed; 92 browser
+  assets scanned. Added recovery-action checks for unauthenticated, disabled,
+  revoked and expired sessions, cross-origin requests, forged roles/owners,
+  unpaid creators, private caching, and missing pending hints. No external
+  services were used.
+- Migration 0252 was the sole pending migration and was applied to the configured
+  database. It adds only the partial owner/due-order index.
+- Final code review and whitespace check passed. No external deployment or live
+  payment activation was performed.
+
 ## Activation boundary
 
-No application deployment or live payment was performed. The minute-level Vercel
-schedule is defined in `apps/web/vercel.json` and requires a suitable hosting
-plan plus `CRON_SECRET`. A supervised `pnpm payments:worker` is an alternative.
+No application deployment or live payment was performed. The Hobby-compatible daily
+schedule is defined in `apps/web/vercel.json` and requires `CRON_SECRET`.
 Production activation must include confirming an advancing `payment_worker_state`
 heartbeat. Local configuration alone does not verify a live scheduler.
 

@@ -53,42 +53,56 @@ without deployment-protection/login redirects. Click's own callbacks remain on
 Nodze, not this app. No real checkout is needed to deploy the code.
 
 The `apps/web/vercel.json` schedule invokes authenticated GET `/api/internal/payments`
-every minute on production deployment. Set `CRON_SECRET` (at least 32 characters);
+once daily at 00:00 UTC (05:00 Tashkent, within Vercel's execution hour). Set `CRON_SECRET` (at least 32 characters);
 Vercel sends it as `Authorization: Bearer <CRON_SECRET>`. Minute-level Vercel cron
-requires Pro/Enterprise ([Vercel limits](https://vercel.com/docs/cron-jobs/usage-and-pricing));
-Hobby supports daily schedules, which are insufficient
-for this recovery target. If the host cannot run this schedule, run the dedicated
-`pnpm payments:worker` under a persistent process supervisor, or schedule
-`pnpm payments:worker --once` every minute. Use one of these supported runners;
-no customer browser is required. Configuration in Git does not prove a production
+requires Pro/Enterprise ([Vercel limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)).
+The configured daily schedule fits Hobby. No external scheduler is required.
+Webhooks handle immediate success; targeted owner-entry recovery covers missed callbacks.
+The optional `pnpm payments:worker` remains available for a supervised host but
+is not required for this Hobby deployment. Configuration in Git does not prove a production
 scheduler is active: deployment and heartbeat verification are required.
 
 The worker reconciles up to ten due unresolved orders, oldest due first. Each
-attempt has an atomic provider claim and exponential backoff (30 seconds to one
-hour); provider 429 responses wait at least a minute. Ambiguous orders retain the
+attempt has an atomic provider claim and a 60-second cooldown shared by entry recovery,
+manual refresh and the worker; provider 429 responses also wait at least a minute. Ambiguous orders retain the
 original idempotency key and remain recoverable. Verified payments with a
 publication problem retry fulfillment without querying the provider again.
 A five-minute database lease prevents overlapping worker runs. Monitor
 `payment_worker_state`: `last_finished_at` should advance, `failed` should be
 investigated, and a missing/stale heartbeat must alert operations. A crashed run's
-lease expires so a later run can recover. Telegram/photo delivery remains handled
+lease expires so a later run can recover. A daily run is a bounded safety net, not
+a guarantee of prompt unattended recovery for every pending order. Telegram/photo delivery remains handled
 by the existing durable jobs. Never run a real-provider worker as a test.
 
 Published invitation URLs are `APP_URL/i/<six case-sensitive Base62 characters>`.
-Payment verification never runs because someone loads, refreshes, focuses, or
-navigates a page. Migration 0251 records completion notices atomically on verified
+Webhooks are the primary confirmation path. Entry recovery verifies at most one
+due order for the authenticated owner; focus and soft navigation never poll.
+Migration 0251 records completion notices atomically on verified
 payment/admin publication/final image-export transitions and maintains an account
 `unseen_completion_count` with atomic deltas. A one-time backfill covers older
 completions. Refunds/deletion withdraw notices without fabricating a display
 acknowledgement. The existing session query returns only a boolean
-`hasUnseenCompletion` hint from the same user row; it adds no payment query.
+`hasUnseenCompletion` hint from the same user row. Session bootstrap also returns
+`hasPendingPayment` using a small owner-scoped indexed EXISTS query (migration
+0252). It checks only due, unresolved orders on nondeleted invitations; anonymous
+visitors skip the query. It reveals no payment details and contacts no provider.
 Pages without an existing session request share one minimal account bootstrap.
 
 Only a true authenticated hint attempts to claim the next recorded completion.
 The owner redirects to `/dashboard` only after that claim succeeds; an already
-claimed/acknowledged notice never interrupts another page. With no hint, there is no recovery request at all.
-No browser payment polling runs, including in Studio. The normal webhook/worker
-continues even after all browser windows close. Success arriving after account
+claimed/acknowledged notice never interrupts another page. A pending hint triggers
+one POST `action: recover` per account/document entry, selecting only the most
+recent owned due order so an older abandoned checkout cannot hide the recent
+purchase. The daily worker selects oldest due orders instead. Atomic provider
+cooldowns prevent repeated refreshes/tabs from causing
+extra provider calls; cooldown orders do not produce a pending hint. An in-flight
+recovery is shared across React effect remounts and soft navigation, and its result
+cannot change another account's UI. Background delivery is scoped to that order.
+With neither hint, there is no recovery request at all.
+No browser payment polling runs, including in Studio. Webhooks and the daily worker
+can run after all browser windows close. If a webhook is missed, discovery waits
+for a due authenticated entry or the daily safety net. A visit within the cooldown
+may require a later refresh/manual status check once due. Success arriving after account
 bootstrap can wait for the next visit/refresh; explicit local publication/export
 and a user-requested status refresh update the account hint once. The provider's
 `/payment/return` always redirects to the dashboard; parameters never confirm a

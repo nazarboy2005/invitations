@@ -36,6 +36,7 @@ async function readSession(): Promise<SessionResponse> {
         detail: {
           userId: session.user?.id ?? null,
           hasUnseenCompletion: session.hasUnseenCompletion === true,
+          hasPendingPayment: session.hasPendingPayment === true,
         },
       }),
     );
