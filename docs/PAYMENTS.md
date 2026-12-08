@@ -52,18 +52,61 @@ deploy this application before customer testing. The webhook must be reachable
 without deployment-protection/login redirects. Click's own callbacks remain on
 Nodze, not this app. No real checkout is needed to deploy the code.
 
-Schedule authenticated GET `/api/internal/payments` about every minute using
-`Authorization: Bearer <CRON_SECRET>`. It reconciles up to ten due orders per
-invocation, oldest first. Select a scheduler compatible with the hosting plan.
-Do not use the browser or an in-process timer as the only reconciliation worker.
-The webhook works independently of the return page. Owner return-page status
-checks provide an additional recovery path. Logs should be monitored for failed
-reconciliation; do not assume an uncertain request means the customer did not pay.
+The `apps/web/vercel.json` schedule invokes authenticated GET `/api/internal/payments`
+every minute on production deployment. Set `CRON_SECRET` (at least 32 characters);
+Vercel sends it as `Authorization: Bearer <CRON_SECRET>`. Minute-level Vercel cron
+requires Pro/Enterprise ([Vercel limits](https://vercel.com/docs/cron-jobs/usage-and-pricing));
+Hobby supports daily schedules, which are insufficient
+for this recovery target. If the host cannot run this schedule, run the dedicated
+`pnpm payments:worker` under a persistent process supervisor, or schedule
+`pnpm payments:worker --once` every minute. Use one of these supported runners;
+no customer browser is required. Configuration in Git does not prove a production
+scheduler is active: deployment and heartbeat verification are required.
+
+The worker reconciles up to ten due unresolved orders, oldest due first. Each
+attempt has an atomic provider claim and exponential backoff (30 seconds to one
+hour); provider 429 responses wait at least a minute. Ambiguous orders retain the
+original idempotency key and remain recoverable. Verified payments with a
+publication problem retry fulfillment without querying the provider again.
+A five-minute database lease prevents overlapping worker runs. Monitor
+`payment_worker_state`: `last_finished_at` should advance, `failed` should be
+investigated, and a missing/stale heartbeat must alert operations. A crashed run's
+lease expires so a later run can recover. Telegram/photo delivery remains handled
+by the existing durable jobs. Never run a real-provider worker as a test.
 
 Published invitation URLs are `APP_URL/i/<six case-sensitive Base62 characters>`.
-The dashboard and studio expose the link. `/payment/return` shows backend status,
-copy/open controls and a link back to the saved draft. URL query parameters cannot
-confirm payment. When multiple orders exist the owner can select the intended one.
+Payment verification never runs because someone loads, refreshes, focuses, or
+navigates a page. Migration 0251 records completion notices atomically on verified
+payment/admin publication/final image-export transitions and maintains an account
+`unseen_completion_count` with atomic deltas. A one-time backfill covers older
+completions. Refunds/deletion withdraw notices without fabricating a display
+acknowledgement. The existing session query returns only a boolean
+`hasUnseenCompletion` hint from the same user row; it adds no payment query.
+Pages without an existing session request share one minimal account bootstrap.
+
+Only a true authenticated hint attempts to claim the next recorded completion.
+The owner redirects to `/dashboard` only after that claim succeeds; an already
+claimed/acknowledged notice never interrupts another page. With no hint, there is no recovery request at all.
+No browser payment polling runs, including in Studio. The normal webhook/worker
+continues even after all browser windows close. Success arriving after account
+bootstrap can wait for the next visit/refresh; explicit local publication/export
+and a user-requested status refresh update the account hint once. The provider's
+`/payment/return` always redirects to the dashboard; parameters never confirm a
+payment. Telegram payment launches navigate directly to the same dashboard.
+
+The dashboard displays the actual owned completion with copy/open controls for
+websites or a download action for paper invitations. Admin-owned publication and
+final image export use existing event-bound grants, without creating payment or
+revenue records. No client role or administrator editing context grants access.
+An account-owned database notice has a short display claim and is acknowledged
+after the dialog opens, preventing duplicate tabs and later callback replays.
+Unshown abandoned claims expire. Migrations 0249–0251 also leave pre-existing
+completions eligible until an actual display acknowledgement is recorded.
+Embedded invitation frames do not run account recovery.
+
+Focused checks: `node --import tsx --test tests/payment-recovery.test.ts` and
+`node --import tsx --test tests/payment-recovery.browser.mjs`. Browser QA writes
+desktop/mobile/paper popup screenshots under `outputs/payment-recovery/`.
 
 ## Invariants
 
@@ -84,7 +127,8 @@ confirm payment. When multiple orders exist the owner can select the intended on
 - Online payment records appear read-only in admin alongside the manual register.
   Manual changes cannot grant paid entitlement. Payment history blocks deletion.
 - Project traffic is locally capped at 100/minute, below Nodze's 120/minute limit;
-  per-order lookup cooldown is 30 seconds. Nodze 429 responses back off 60 seconds.
+  per-order lookup cooldown starts at 30 seconds and backs off to one hour.
+  Nodze 429 responses wait at least 60 seconds.
 
 ## Verification without real payments
 

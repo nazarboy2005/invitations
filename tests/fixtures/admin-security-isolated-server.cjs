@@ -16,7 +16,7 @@ const ready = (async () => {
   for (const migration of seed.migrations)
     await db.exec(readFileSync(migration, "utf8"));
   await db.exec(
-    "ALTER TABLE templates ADD COLUMN pinned_order bigint; ALTER TABLE templates ADD COLUMN visitor_features jsonb NOT NULL DEFAULT '{}';",
+    "ALTER TABLE templates ADD COLUMN pinned_order bigint; ALTER TABLE templates ADD COLUMN visitor_features jsonb NOT NULL DEFAULT '{}'; ALTER TABLE templates ADD COLUMN format text NOT NULL DEFAULT 'web';",
   );
   await db.query(
     "INSERT INTO templates(id,name,price_minor,published) VALUES('mayin-novda','Mayin novda',500000,true),('anor','Anor',4900000,true)",

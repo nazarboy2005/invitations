@@ -2406,6 +2406,8 @@ export type SessionUser = {
 export type SessionResponse = {
   user: SessionUser | null;
   configured: boolean;
+  /** Server-maintained notification hint; never proof of payment or ownership. */
+  hasUnseenCompletion?: boolean;
   missing?: string[];
 };
 

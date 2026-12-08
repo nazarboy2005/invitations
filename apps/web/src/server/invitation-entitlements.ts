@@ -12,8 +12,10 @@ type MatchOptions = { allowStartTimeChange?: boolean };
 
 /** Caller supplies an authenticated owner ID, never a request's role/owner fields. */
 export async function isAdminInvitationOwner(sql: Sql, ownerId: string) {
+  // Publication/export may update this account's notification count. Acquire a
+  // compatible write lock now, avoiding competing SHARE-to-UPDATE upgrades.
   const [account] =
-    await sql`SELECT is_admin,telegram_user_id,disabled_at FROM users WHERE id=${ownerId} FOR SHARE`;
+    await sql`SELECT is_admin,telegram_user_id,disabled_at FROM users WHERE id=${ownerId} FOR NO KEY UPDATE`;
   return !!account && hasAdminRole(account);
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHmac, randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { getDb, closeDb } from "../packages/database/src/index";
 import {
@@ -161,6 +161,7 @@ test(
     const image = normalizeInvitation({
       ...completeInvitation(),
       templateId: "oq-atirgul",
+      venue: { latitude: 41.3, longitude: 69.2, mapUrl: "" },
     });
     const unpaid = completeInvitation();
     const providerCount = payments.size;
@@ -283,12 +284,6 @@ test(
         const popupCount = context.pages().length;
         if (invitation.id === web.id) {
           await button.click({ timeout: 60000 });
-          await page
-            .getByText(
-              "Taklifnomangiz nashr qilindi. Havolani mehmonlaringiz bilan ulashing.",
-              { exact: true },
-            )
-            .waitFor({ timeout: 45000 });
         } else {
           const downloadPromise = page.waitForEvent("download", {
             timeout: 45000,
@@ -303,6 +298,10 @@ test(
             [1500, 2100, "png"],
           );
         }
+        await page.waitForURL("**/dashboard", { timeout: 45000 });
+        const success = page.getByRole("dialog", { name: "Taklifnomangiz tayyor!" });
+        await success.waitFor({ state: "visible", timeout: 45000 });
+        await success.getByRole("button", { name: "Yopish", exact: true }).last().click();
         assert.equal(
           context.pages().length,
           popupCount,
@@ -381,6 +380,13 @@ test(
         401,
       );
     } catch (error) {
+      const directory = new URL("../outputs/payment-recovery/", import.meta.url);
+      await mkdir(directory, { recursive: true });
+      for (const page of browser?.contexts().flatMap((context: any) => context.pages()) ?? []) {
+        const state = await page.locator("body").innerText({ timeout: 5000 }).catch(() => "Unavailable");
+        console.error("Local fixture UI:", new URL(page.url()).pathname, state.slice(0, 1500));
+        await page.screenshot({ path: new URL("mobile-http-failure.png", directory).pathname.replace(/^\/(\w:)/, "$1"), timeout: 5000 }).catch(() => {});
+      }
       console.error(
         "Local admin creator verification:",
         appOutput.slice(-5000),

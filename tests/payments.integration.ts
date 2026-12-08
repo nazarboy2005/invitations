@@ -20,6 +20,7 @@ import {
 import { publishInvitation } from "../apps/web/src/server/publication";
 import { type NodzePayment } from "../apps/web/src/server/nodze";
 import { completeInvitation } from "./fixtures/publication";
+import { claimPaymentCompletion, acknowledgePaymentCompletion } from "../apps/web/src/server/payment-recovery";
 
 const sql = getDb(),
   originalFetch = globalThis.fetch;
@@ -99,6 +100,7 @@ after(async () => {
     await tx`DELETE FROM payment_webhook_events WHERE order_id IN (SELECT id FROM payment_orders WHERE owner_id IN (${owner.id},${stranger.id}))`;
     await tx`DELETE FROM payment_orders WHERE owner_id IN (${owner.id},${stranger.id})`;
     await tx`DELETE FROM platform_payments WHERE owner_id IN (${owner.id},${stranger.id})`;
+    await tx`DELETE FROM admin_invitation_grants WHERE owner_id IN (${owner.id},${stranger.id})`;
     await tx`DELETE FROM invitation_audit_log WHERE invitation_id IN (SELECT id FROM invitations WHERE owner_id IN (${owner.id},${stranger.id}))`;
     await tx`DELETE FROM invitations WHERE owner_id IN (${owner.id},${stranger.id})`;
     await tx`DELETE FROM users WHERE id IN (${owner.id},${stranger.id})`;
@@ -372,4 +374,42 @@ test("cancellation preserves the draft and permits an explicitly retried new ord
   assert.equal((await getPaymentOrder(order.id, owner.id)).url, null);
   const retry = await createCheckout(d.id, d.revision, 4900000, owner);
   assert.notEqual(retry.id, order.id);
+});
+
+test("concurrent payment completions and acknowledgements preserve the account notification count", async () => {
+  const count = async () => Number((await sql`SELECT unseen_completion_count FROM users WHERE id=${owner.id}`)[0].unseen_completion_count);
+  const before = await count();
+  const invitations = await Promise.all([draft(), draft(), draft()]);
+  const orders = await Promise.all(invitations.map(d => createCheckout(d.id, d.revision, 4900000, owner)));
+  const payments = await Promise.all(orders.map(order => paymentFor(order.id)));
+  await Promise.all(payments.slice(0, 2).map(p => applyPayment({ ...p, status: "SUCCEEDED" })));
+  assert.equal(await count(), before + 2);
+  const claims = await Promise.all(orders.slice(0, 2).map(order => claimPaymentCompletion(owner.id, order.id)));
+  assert.ok(claims[0] && claims[1]);
+  await Promise.all([
+    acknowledgePaymentCompletion(owner.id, orders[0].id, claims[0].claimToken),
+    acknowledgePaymentCompletion(owner.id, orders[1].id, claims[1].claimToken),
+    applyPayment({ ...payments[2], status: "SUCCEEDED" }),
+  ]);
+  assert.equal(await count(), before + 1, "A new success cannot be lost to another popup's acknowledgement");
+});
+
+test("concurrent admin-owned publications create notices without lock upgrades or provider revenue", async () => {
+  const allowlist = process.env.PLATFORM_ADMIN_TELEGRAM_IDS;
+  process.env.PLATFORM_ADMIN_TELEGRAM_IDS = "";
+  try {
+    await sql`UPDATE users SET is_admin=true WHERE id=${stranger.id}`;
+    const invitations = [completeInvitation(), completeInvitation()];
+    for (const d of invitations)
+      await sql`INSERT INTO invitations(id,owner_id,template_id,data) VALUES(${d.id},${stranger.id},${d.templateId},${sql.json(d)})`;
+    await Promise.all(invitations.map(d => publishInvitation(d.id, d.revision, { ...stranger, isAdmin: false })));
+    const [account] = await sql`SELECT unseen_completion_count FROM users WHERE id=${stranger.id}`;
+    assert.equal(account.unseen_completion_count, 2);
+    assert.equal((await sql`SELECT id FROM payment_orders WHERE owner_id=${stranger.id}`).length, 0);
+    assert.equal((await sql`SELECT id FROM admin_payment_records WHERE owner_id=${stranger.id}`).length, 0);
+  } finally {
+    await sql`UPDATE users SET is_admin=false WHERE id=${stranger.id}`;
+    if (allowlist === undefined) delete process.env.PLATFORM_ADMIN_TELEGRAM_IDS;
+    else process.env.PLATFORM_ADMIN_TELEGRAM_IDS = allowlist;
+  }
 });

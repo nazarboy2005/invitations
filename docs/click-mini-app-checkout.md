@@ -1,5 +1,11 @@
 # Click checkout handoff (2026-10-28)
 
+> Historical handoff investigation. The current flow is documented in
+> [PAYMENTS.md](PAYMENTS.md): Studio opens the existing checkout externally;
+> all return links and site-wide completion recovery now use Taklifnomalarim
+> with a server-acknowledged popup. The separate status page and browser-storage
+> recovery described below have been replaced.
+
 ## Code finding and fix
 
 The studio previously called `window.location.assign(order.checkoutUrl)` after

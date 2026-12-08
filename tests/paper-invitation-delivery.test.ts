@@ -143,6 +143,9 @@ test("paper payment, final export and ordered Telegram delivery recover without 
       "0209_invitation_edit_approvals.sql",
       "0239_admin_invitation_grants.sql",
       "0245_permanent_invitation_deletion.sql",
+      "0249_invitation_completion_notices.sql",
+      "0250_acknowledge_only_displayed_completions.sql",
+      "0251_event_driven_invitation_completions.sql",
     ])
       await db.exec(await readFile(new URL(name, directory), "utf8"));
     await sql`INSERT INTO templates(id,name,price_minor,published) VALUES('mayin-novda','Mayin novda',500000,true),('gulbarg','Gulbarg',500000,true),('anor','Anor',4900000,true)`;
@@ -351,6 +354,13 @@ test("paper payment, final export and ordered Telegram delivery recover without 
           f.owner,
         );
         assert.equal(
+          (
+            await sql`SELECT unseen_completion_count FROM users WHERE id=${f.owner.id}`
+          )[0].unseen_completion_count,
+          0,
+          "An unexported admin grant is not a completion",
+        );
+        assert.equal(
           (await state(f.invitation.id)).payload.adminGrantId,
           grant.id,
         );
@@ -384,6 +394,13 @@ test("paper payment, final export and ordered Telegram delivery recover without 
         assert.ok(
           row.data.imageExportedAt,
           "automatic delivery finalizes the card",
+        );
+        assert.equal(
+          (
+            await sql`SELECT unseen_completion_count FROM users WHERE id=${f.owner.id}`
+          )[0].unseen_completion_count,
+          1,
+          "Background admin export records the popup without any browser payment check",
         );
       },
     );

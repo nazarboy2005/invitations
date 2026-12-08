@@ -35,6 +35,10 @@ export async function GET() {
           ),
         );
     }
-    return json({ user: row ? toSessionUser(row) : null, configured: true });
+    return json({
+      user: row ? toSessionUser(row) : null,
+      configured: true,
+      hasUnseenCompletion: !!row && Number(row.unseen_completion_count) > 0,
+    });
   });
 }

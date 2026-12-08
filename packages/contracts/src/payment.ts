@@ -123,3 +123,20 @@ export type InvitationPaymentContext = {
   order: PaymentOrderView | null;
   template: { name: string; priceMinor: number } | null;
 };
+
+export type PaymentCompletion = InvitationPaymentContext & {
+  order: PaymentOrderView;
+  claimToken: string;
+};
+export type PaymentRecoveryRequest =
+  | { action: "check" }
+  | { action: "claim"; id?: string }
+  | { action: "shown"; id: string; token: string };
+export type PaymentRecoveryStatus = {
+  accountId: string;
+  completionId: string | null;
+};
+export type PaymentCompletionClaim = {
+  accountId: string;
+  completion: PaymentCompletion | null;
+};

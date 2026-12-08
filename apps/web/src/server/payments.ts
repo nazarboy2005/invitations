@@ -51,6 +51,7 @@ type Order = {
   checkout_url: string | null;
   publication_error: string | null;
   fulfilled_at: Date | null;
+  verified_at: Date | null;
   slug?: string | null;
 };
 
@@ -79,7 +80,7 @@ export async function createCheckout(
     if (!row || row.status === "deleted")
       throw new ApiError(404, "NOT_FOUND", "Taklifnoma topilmadi.");
     const [account] =
-      await tx`SELECT disabled_at FROM users WHERE id=${user.id} FOR SHARE`;
+      await tx`SELECT disabled_at FROM users WHERE id=${user.id} FOR NO KEY UPDATE`;
     if (!account || account.disabled_at)
       throw new ApiError(
         403,
@@ -339,11 +340,27 @@ export async function refreshPayment(id: string, userId?: string) {
   const sql = getDb();
   const rows = await sql<
     Order[]
-  >`UPDATE payment_orders SET sync_after=now()+interval '30 seconds'
+  >`UPDATE payment_orders SET
+      sync_after=now()+LEAST(3600,30*power(2,LEAST(reconciliation_attempts,7)))*interval '1 second',
+      reconciliation_attempts=reconciliation_attempts+1
     WHERE id=${id} AND (${userId ?? null}::uuid IS NULL OR owner_id=${userId ?? null}) AND sync_after<=now()
     AND status NOT IN ('FAILED','CANCELLED','EXPIRED','REFUND_PENDING','PARTIALLY_REFUNDED','REFUNDED') AND fulfilled_at IS NULL RETURNING *`;
   if (!rows[0]) return;
   const order = rows[0];
+  // A verified payment with a publication problem needs fulfillment retry,
+  // not another provider lookup. The persisted verification remains authoritative.
+  if (order.status === "SUCCEEDED" && order.verified_at && order.payment_id) {
+    await applyPayment({
+      id: order.payment_id,
+      orderId: order.id,
+      amount: minorToDecimal(BigInt(order.amount_minor)),
+      currency: "UZS",
+      provider: "click",
+      status: "SUCCEEDED",
+      checkoutUrl: null,
+    });
+    return;
+  }
   await paymentBudget();
   try {
     const payment = order.payment_id
@@ -357,7 +374,7 @@ export async function refreshPayment(id: string, userId?: string) {
     await applyPayment(payment);
   } catch (error) {
     if (error instanceof ApiError && error.status === 429)
-      await sql`UPDATE payment_orders SET sync_after=now()+interval '60 seconds' WHERE id=${id}`;
+      await sql`UPDATE payment_orders SET sync_after=GREATEST(sync_after,now()+interval '60 seconds') WHERE id=${id}`;
     throw error;
   }
 }
@@ -438,7 +455,10 @@ export async function getInvitationPayment(
 }
 export async function reconcilePayments() {
   const rows =
-    await getDb()`SELECT id FROM payment_orders WHERE fulfilled_at IS NULL AND sync_after<=now() AND status IN ('CREATED','PENDING','PROCESSING','REJECTED','SUCCEEDED') ORDER BY sync_after LIMIT 10`;
+    await getDb()`SELECT p.id FROM payment_orders p JOIN invitations i ON i.id=p.invitation_id AND i.owner_id=p.owner_id
+      WHERE p.fulfilled_at IS NULL AND p.sync_after<=now() AND i.status<>'deleted'
+        AND p.status IN ('CREATED','PENDING','PROCESSING','REJECTED','SUCCEEDED')
+      ORDER BY p.sync_after,p.created_at,p.id LIMIT 10`;
   let checked = 0;
   let failed = 0;
   for (const row of rows) {

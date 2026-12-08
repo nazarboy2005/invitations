@@ -679,6 +679,8 @@ export function Studio({
         if (order.status === "SUCCEEDED" && invitation?.id === order.invitationId)
           setPaidInvitationId(order.invitationId);
         if (order.url) setPublicUrl(order.url);
+        if (order.status === "SUCCEEDED" && !adminContext)
+          window.dispatchEvent(new Event("fotiha:completion-ready"));
       } catch (cause) {
         if (!signal?.aborted)
           setError(cause instanceof Error ? cause.message : "Ulanishni tekshiring.");
@@ -687,29 +689,8 @@ export function Studio({
         if (!signal?.aborted) setCheckingPayment(false);
       }
     },
-    [invitation?.id],
+    [invitation?.id, adminContext],
   );
-
-  useEffect(() => {
-    if (
-      !paymentOrder ||
-      !["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status)
-    )
-      return;
-    const controller = new AbortController();
-    const checkWhenVisible = () => {
-      if (!document.hidden) void refreshPayment(paymentOrder.id, controller.signal);
-    };
-    const timer = window.setInterval(checkWhenVisible, 15000);
-    window.addEventListener("focus", checkWhenVisible);
-    document.addEventListener("visibilitychange", checkWhenVisible);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      window.removeEventListener("focus", checkWhenVisible);
-      document.removeEventListener("visibilitychange", checkWhenVisible);
-    };
-  }, [paymentOrder?.id, paymentOrder?.status, refreshPayment]);
 
   useEffect(() => {
     let alive = true;
@@ -1318,11 +1299,14 @@ export function Studio({
       setPaymentOrder(order);
       setManualPaymentLink(false);
       setPaymentLinkNotice("");
-      if (order.status === "SUCCEEDED") setPaidInvitationId(saved.id);
+      if (order.status === "SUCCEEDED") {
+        setPaidInvitationId(saved.id);
+        window.dispatchEvent(new Event("fotiha:completion-ready"));
+      }
       if (order.checkoutUrl) {
         openCheckout(order.checkoutUrl, checkoutWindow);
         checkoutWindow = null;
-        setNotice("To‘lov oynasi ochildi. Holat shu sahifada tekshiriladi.");
+        setNotice("To‘lov oynasi ochildi. To‘lovdan keyin sahifani yangilang yoki to‘lov oynasidan qayting.");
       } else {
         checkoutWindow?.close();
         checkoutWindow = null;
@@ -1506,6 +1490,7 @@ export function Studio({
         setInvitation(finalized);
         if (!adminContext) saveBrowserDraft(finalized, false, ownerId.current);
         setNotice("PNG rasm yuklab olindi. Taklifnomangiz “Taklifnomalarim”da saqlangan.");
+        if (!adminContext) window.dispatchEvent(new Event("fotiha:completion-ready"));
         return;
       }
       if (action === "publish") {
@@ -1570,6 +1555,7 @@ export function Studio({
         );
         setMobilePreview(false);
         window.scrollTo({ top: 0, behavior: "instant" });
+        if (!adminContext) window.dispatchEvent(new Event("fotiha:completion-ready"));
         return;
       }
       if (saveAndExit) {
@@ -4136,7 +4122,7 @@ export function Studio({
                         </p>
                       ) : ["CREATED", "PENDING", "PROCESSING", "REJECTED"].includes(paymentOrder.status) ? (
                         <>
-                          <p>Click’da to‘lovni yakunlang. Holat avtomatik tekshiriladi.</p>
+                          <p>Click’da to‘lovni yakunlang. Keyin qayting yoki sahifani yangilang.</p>
                           <div className={styles.paymentActions}>
                             {paymentOrder.checkoutUrl && (
                               <button

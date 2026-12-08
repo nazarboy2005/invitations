@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { SessionResponse } from "@taklifnoma/contracts";
 import {
   loadClientSession,
+  refreshClientSession,
   telegramLaunchData,
 } from "../apps/web/src/modules/session/client-session";
 
@@ -14,6 +15,30 @@ const admin = {
 };
 const authenticated: SessionResponse = { user: admin, configured: true };
 const anonymous: SessionResponse = { user: null, configured: true };
+
+test("a committed completion waits out an older account request and reads a fresh notification hint", async () => {
+  const original = globalThis.fetch;
+  let release!: (response: Response) => void;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    if (++calls === 1)
+      return new Promise<Response>((resolve) => {
+        release = resolve;
+      });
+    return Response.json({ ...authenticated, hasUnseenCompletion: true });
+  };
+  try {
+    const old = loadClientSession();
+    const fresh = refreshClientSession();
+    assert.equal(calls, 1);
+    release(Response.json({ ...authenticated, hasUnseenCompletion: false }));
+    assert.equal((await old).hasUnseenCompletion, false);
+    assert.equal((await fresh).hasUnseenCompletion, true);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 test("Mini App entry always checks signed identity before using a browser session; ordinary browser access still reads its session", async () => {
   const original = globalThis.fetch,

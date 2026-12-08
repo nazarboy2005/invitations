@@ -79,6 +79,7 @@ const config: NextConfig = {
         "/api/invitations/*/image",
         "/api/webhooks/nodze",
         "/api/payments/*/refresh",
+        "/api/payments/recovery",
         "/api/invitations/*/checkout",
         "/api/invitations/*/publish",
         "/api/internal/payments",

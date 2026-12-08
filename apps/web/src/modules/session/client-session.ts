@@ -13,6 +13,15 @@ export function loadClientSession(initData = ""): Promise<SessionResponse> {
   return request;
 }
 
+/** A committed action must not reuse an account response started before it. */
+export async function refreshClientSession(
+  initData = "",
+): Promise<SessionResponse> {
+  const previous = pending.get(initData);
+  if (previous) await previous.catch(() => {});
+  return loadClientSession(initData);
+}
+
 async function readSession(): Promise<SessionResponse> {
   const response = await fetch("/api/auth/session", {
     cache: "no-store",
@@ -24,7 +33,10 @@ async function readSession(): Promise<SessionResponse> {
   if (typeof window !== "undefined")
     window.dispatchEvent(
       new CustomEvent("session-changed", {
-        detail: { userId: session.user?.id ?? null },
+        detail: {
+          userId: session.user?.id ?? null,
+          hasUnseenCompletion: session.hasUnseenCompletion === true,
+        },
       }),
     );
   return session;

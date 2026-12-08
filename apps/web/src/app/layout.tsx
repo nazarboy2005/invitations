@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { publicAsset } from "../lib/public-asset";
 import { TelegramWebAppScript } from "@/components/telegram-web-app-script";
+import { PaymentRecovery } from "@/modules/payments/payment-recovery";
 import "./globals.css";
 const assetBackgrounds = Object.fromEntries(
   [
@@ -45,6 +46,7 @@ export default function RootLayout({
     <html lang="uz-Latn" suppressHydrationWarning>
       <body style={assetBackgrounds}>
         <TelegramWebAppScript />
+        <PaymentRecovery />
         {children}
         <Analytics />
       </body>

@@ -1,7 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { apiError, privateHeaders } from "@/server/api";
-import { reconcilePayments } from "@/server/payments";
-import { processPaymentNotifications } from "@/server/payment-notifications";
+import { runPaymentMaintenance } from "@/server/payment-maintenance";
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export async function GET(request: Request) {
@@ -16,10 +15,9 @@ export async function GET(request: Request) {
   )
     return new Response(null, { status: 401 });
   try {
-    const reconciliation = await reconcilePayments();
-    const notifications = await processPaymentNotifications();
+    const result = await runPaymentMaintenance();
     return Response.json(
-      { ...reconciliation, notifications },
+      result,
       {
         headers: privateHeaders,
       },

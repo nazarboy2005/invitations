@@ -41,8 +41,10 @@ export function TelegramWebAppScript() {
           pathname === entryPathname.current
             ? miniAppPaymentDestination(initData, session.user)
             : null;
-        if (paymentDestination) {
-          window.location.replace(paymentDestination + window.location.hash);
+        // /payment/return now redirects to this dashboard. Telegram retains its
+        // start parameter, so navigating back to the callback here would loop.
+        if (paymentDestination && pathname !== "/dashboard") {
+          router.replace("/dashboard" + window.location.hash);
           return;
         }
         if (!session.user && initData && pathname === "/") {

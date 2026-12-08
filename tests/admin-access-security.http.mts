@@ -42,6 +42,7 @@ const adminPaper = normalizeInvitation({
   ...completeInvitation(),
   templateId: "mayin-novda",
 });
+const adminWeb = completeInvitation();
 const published = {
   ...completeInvitation(),
   status: "published",
@@ -60,6 +61,9 @@ const migrations = [
   "0209_invitation_edit_approvals.sql",
   "0239_admin_invitation_grants.sql",
   "0245_permanent_invitation_deletion.sql",
+  "0249_invitation_completion_notices.sql",
+  "0250_acknowledge_only_displayed_completions.sql",
+  "0251_event_driven_invitation_completions.sql",
 ];
 await writeFile(
   path.join(temporary, "seed.json"),
@@ -71,6 +75,7 @@ await writeFile(
     invitations: [
       { ownerId: creator.id, data: paper },
       { ownerId: admin.id, data: adminPaper },
+      { ownerId: admin.id, data: adminWeb },
       { ownerId: creator.id, data: published, slug: "Secu01" },
     ],
   }),
@@ -246,6 +251,36 @@ try {
   );
 
   // Leaked/guessed invitation IDs and forged admin context cannot cross owners.
+  for (const invalid of [disabled, revoked, expired, { ...creator, token: "invalid" }])
+    await denied(await request("/api/payments/recovery", invalid, "POST", { action: "check" }), 401, "LOGIN_REQUIRED");
+  await denied(await request("/api/payments/recovery", admin, "POST", { action: "check" }, { Origin: "https://attacker.invalid" }), 403, "INVALID_ORIGIN");
+  await denied(await request("/api/payments/recovery", creator, "POST", { action: "check", ownerId: admin.id, isAdmin: true }), 400, "INVALID_INPUT");
+  const emptyRecovery = await request("/api/payments/recovery", creator, "POST", { action: "check" });
+  checked(emptyRecovery.status === 200 && (await emptyRecovery.json()).completionId === null, "Ordinary recovery cannot manufacture admin access");
+  const publication = await request(`/api/invitations/${adminWeb.id}/publish`, admin, "POST", { revision: adminWeb.revision });
+  checked(publication.status === 200, "Admin's own publication succeeds without provider payment");
+  const adminNoticeSession = await request("/api/auth/session", admin);
+  checked((await adminNoticeSession.json()).hasUnseenCompletion === true, "Existing account lookup carries the completion hint without payment discovery");
+  checked((await (await request("/api/auth/session", creator)).json()).hasUnseenCompletion === false, "Another account cannot see the admin's notification hint");
+  const recoveryResponse = await request("/api/payments/recovery", admin, "POST", { action: "check" });
+  checked(recoveryResponse.status === 200 && /no-store/.test(recoveryResponse.headers.get("cache-control") || ""), "Account recovery is private and uncached");
+  const recoveryBody = await recoveryResponse.json();
+  checked(!!recoveryBody.completionId && recoveryBody.accountId === admin.id, "Admin's real grant is discovered for its owner");
+  const foreignClaim = await request("/api/payments/recovery", creator, "POST", { action: "claim", id: recoveryBody.completionId });
+  checked(foreignClaim.status === 200 && (await foreignClaim.json()).completion === null, "Another account cannot claim an admin's completion");
+  const claimedResponse = await request("/api/payments/recovery", admin, "POST", { action: "claim", id: recoveryBody.completionId });
+  const claimedBody = await claimedResponse.json();
+  checked(claimedResponse.status === 200 && claimedBody.completion.invitation.id === adminWeb.id, "Owner receives only the actual completed invitation");
+  checked(!/identity_snapshot|token_hash|owner_id|request_body/.test(JSON.stringify(claimedBody)), "Recovery excludes credentials and internal authority records");
+  await denied(await request("/api/payments/recovery", creator, "POST", { action: "shown", id: recoveryBody.completionId, token: claimedBody.completion.claimToken }), 409, "COMPLETION_CLAIM_EXPIRED");
+  await denied(await request("/api/payments/recovery", admin, "POST", { action: "shown", id: recoveryBody.completionId, token: randomUUID() }), 409, "COMPLETION_CLAIM_EXPIRED");
+  const acknowledged = await request("/api/payments/recovery", admin, "POST", { action: "shown", id: recoveryBody.completionId, token: claimedBody.completion.claimToken });
+  checked(acknowledged.status === 200, "Only the owner's display claim can acknowledge success");
+  checked((await acknowledged.json()).hasUnseenCompletion === false, "Acknowledgement clears the account hint");
+  checked((await (await request("/api/auth/session", admin)).json()).hasUnseenCompletion === false, "Refresh after acknowledgement does not rediscover the popup");
+  const repeatedRecovery = await request("/api/payments/recovery", admin, "POST", { action: "check" });
+  checked((await repeatedRecovery.json()).completionId === null, "A later visit/Click callback cannot replay the acknowledged popup");
+
   await denied(
     await request(`/api/invitations/${adminPaper.id}`),
     404,
@@ -345,6 +380,11 @@ try {
     (await request("/api/internal/payments", admin)).status === 401,
     "Admin cookie cannot substitute for cron secret",
   );
+  const workerResponse = await request("/api/internal/payments", admin, "GET", undefined, {
+    Authorization: "Bearer isolated-security-cron-secret-at-least-32",
+  });
+  checked(workerResponse.status === 200 && /no-store/.test(workerResponse.headers.get("cache-control") || ""), "Only the configured scheduler secret runs private maintenance");
+  checked((await workerResponse.json()).busy === false, "Scheduled maintenance works without a customer payment check");
 
   const sessionResponse = await request("/api/auth/session");
   const sessionBody = await sessionResponse.json();
