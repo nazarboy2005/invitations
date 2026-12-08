@@ -13,7 +13,7 @@ test("Anor adapter maps contract data while keeping sample wishes preview-only",
   );
   assert.match(
     renderer,
-    /wishes:\s*sampleWishes\s*\?\s*getTemplatePreviewWishes\(locale\)\s*:\s*\[\]/,
+    /wishes:\s*sampleWishes\s*\?\s*getTemplatePreviewWishes\(locale,\s*templateId\)\s*:\s*\[\]/,
   );
   assert.match(renderer, /program:\s*invitation\.program\.map/);
   assert.match(renderer, /gallery:\s*invitation\.gallery\.map/);

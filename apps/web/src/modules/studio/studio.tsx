@@ -101,6 +101,7 @@ import { TemplateFormatSwitch, type TemplateFormat } from "@/modules/catalog/tem
 import { OptionalSection } from "./optional-section";
 import { StudioSection } from "./studio-section";
 import { useStudioPreview, type PreviewTarget } from "./use-studio-preview";
+import { useStudioPreviewVisibility } from "./use-studio-preview-visibility";
 import { SoftSelect } from "@/components/soft-select";
 import { DateTimePicker, TimePicker } from "@/components/date-time-picker";
 import { readBrowserDraft, saveBrowserDraft, deleteBrowserDraft } from "./draft-storage";
@@ -507,6 +508,7 @@ export function Studio({
   const [browserSaveError, setBrowserSaveError] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>("names");
   const previewHost = useRef<HTMLDivElement>(null);
+  const previewVisibility = useStudioPreviewVisibility(invitation?.templateId, mobilePreview, openingFinished);
   useStudioPreview(previewHost, invitation?.templateId, previewTarget);
   const [catalogNote, setCatalogNote] = useState("");
   const invitationRef = useRef(invitation);
@@ -4267,9 +4269,11 @@ export function Studio({
         <aside
           className={`${styles.previewPanel} ${!mobilePreview ? styles.previewMobileHidden : ""}`}
           aria-label="Taklifnoma ko‘rinishi"
+          aria-hidden={!previewVisibility.visible}
+          inert={!previewVisibility.visible}
         >
           <div className={styles.realPreview} ref={previewHost} key={invitation.templateId} data-format={isImage ? "image" : undefined}>
-            {isImage ? <StaticImagePreview invitation={previewInvitation} locale={locale} /> : invitation.templateId === "baxt-darvozasi" ? (
+            {previewVisibility.mounted && (isImage ? <StaticImagePreview invitation={previewInvitation} locale={locale} /> : invitation.templateId === "baxt-darvozasi" ? (
               <OltinDarvozaInvitation
                 invitation={previewInvitation}
                 invitationId={invitation.id}
@@ -4530,7 +4534,8 @@ export function Studio({
                 <strong>{selectedTemplate?.name ?? "Dizayn tanlang"}</strong>
                 <p>Tanlagan dizayningiz shu yerda ko‘rinadi.</p>
               </div>
-            )}
+            ))}
+            {!isImage && <span className={styles.previewLoading} role="status">Ko‘rinish yuklanmoqda…</span>}
           </div>
         </aside>
       </div>

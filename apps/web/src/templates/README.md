@@ -101,10 +101,12 @@ The local reference captures are stored outside the application in
 `Invitations - this folder will be removed from production`. Keep that folder
 untouched while working on the application. Build and review one exact reference
 at a time, including its visible animation behavior and reduced-motion support.
-Give each selectable template a dedicated full-page preview at its real public
-size, available from both the catalog and editor. During creation, show the same
-real renderer and opening behavior at the available viewport size without a
-decorative phone frame that clips template controls or content.
+Give each selectable template a dedicated full-page catalog preview at its real
+public size. Studio uses its embedded editing preview instead of a separate
+full-page preview link. During creation, show the same complete renderer and
+opening behavior at the available viewport size without a decorative phone
+frame that clips template controls or content. Keep Studio lifecycle and loading
+fixes separate from published invitation rendering.
 
 Anor's captured `template.css`, `template.js`, `seeds.js`, `i18n.js`, and
 `meta.js` are copied byte-for-byte under `apps/web/public/templates/anor/source`

@@ -44,6 +44,8 @@ This file records durable, user-approved product requirements and a small number
 
 ## Template catalog and switching
 
+- User requirement (2026-12-08): Studio's embedded preview must retain the complete invitation rendering, opening animations and interactions of the full preview within the editor. Preview fixes must preserve the appearance and behavior of published invitations.
+
 - User requirement (2026-12-04): paper/image invitations are design-led compositions, not a checklist of every shared field. Omit family names, QR codes, greetings, headings, invitation copy or other details when they weaken a particular design. Declare only its actual supported fields in Studio and validation, preserving previously authored hidden content. Avoid unnecessary filler such as “Sizni kutamiz”. Where a QR is included, place its instruction directly above or below it and group the venue details nearby; family signatures should read as a deliberate, balanced part of the composition.
 
 - User requirement: Studio opening and full template previews use the approved hand-drawn heart with black “Fotiha.uz” and “Yaxshi kunlarda birga” on `#FAFAFA`. Finish every started animation cycle, repeating while loading and revealing ready content only at a cycle boundary. Keep this intro out of published invitations, catalog thumbnails, generated artwork, and embedded editing previews; published invitations retain their template-native openings.

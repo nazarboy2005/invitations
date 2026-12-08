@@ -1,3 +1,14 @@
+/** CSS can contain quoted SVG data URLs with their own nested url(#filter). */
+export function templateBackgroundUrls(background: string) {
+  const urls: string[] = [];
+  const pattern = /url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^)]*))\s*\)/g;
+  for (const match of background.matchAll(pattern)) {
+    const url = (match[1] ?? match[2] ?? match[3]).trim();
+    if (url && !/^(?:data:|#|%23)/i.test(url)) urls.push(url);
+  }
+  return urls;
+}
+
 /** Reveal a complete opening while later sections keep downloading. */
 export function prepareTemplateOpening(doc: Document, reveal: () => void) {
   const view = doc.defaultView;
@@ -41,7 +52,7 @@ export function prepareTemplateOpening(doc: Document, reveal: () => void) {
       fonts.set(font, (fonts.get(font) || "") + text.slice(0, 64));
     }
     for (const paint of [style, view.getComputedStyle(element, "::before"), view.getComputedStyle(element, "::after")]) {
-      for (const match of paint.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)) backgrounds.add(match[1]);
+      for (const url of templateBackgroundUrls(paint.backgroundImage)) backgrounds.add(url);
     }
   }
   for (const [font, text] of fonts) assets.push(doc.fonts.load(font, text));

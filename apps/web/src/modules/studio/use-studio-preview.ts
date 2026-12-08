@@ -1,5 +1,7 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { isTemplateDocument } from "../../lib/public-asset";
+import { TEMPLATE_READY_EVENT } from "../../templates/observe-template-documents";
+import { prepareTemplateOpening } from "../../templates/prepare-template-opening";
 
 export type PreviewTarget =
   "names" | "location" | "gallery" | "music" | "rsvp" | "gift" | "contacts";
@@ -23,12 +25,21 @@ export function useStudioPreview(
   templateId: string | undefined,
   target: PreviewTarget,
 ) {
+  const openingReady = useRef(new WeakSet<Document>());
+  const currentTarget = useRef(target);
+  currentTarget.current = target;
+  const synchronize = useRef<(() => void) | null>(null);
   useEffect(() => {
     const root = host.current;
     if (!root || !templateId) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const cleanups: Array<() => void> = [];
     const subscribed = new WeakSet<HTMLIFrameElement>();
+    const prepared = new WeakMap<Document, PreviewTarget>();
+    const updates = new Set<() => void>();
+    const preparing = new WeakSet<Document>();
+    const visible = () => !!root.clientWidth && !!root.clientHeight &&
+      !root.closest('[inert]') && getComputedStyle(root).visibility !== "hidden";
     function decorate(doc: Document) {
       // Source templates own their scroll surfaces inside same-origin frames.
       // Apply editor chrome here so public/catalog renderers keep their styling.
@@ -51,6 +62,7 @@ export function useStudioPreview(
       }
     }
     function prepare(doc: Document) {
+      if (!visible()) return;
       decorate(doc);
       if (doc.documentElement.hasAttribute("data-awaiting-data")) return;
       if (doc.documentElement.dataset.studioOpened !== "true") {
@@ -66,7 +78,7 @@ export function useStudioPreview(
           }
         }
       }
-      const scene = doc.querySelector<HTMLElement>(targets[target]);
+      const scene = doc.querySelector<HTMLElement>(targets[currentTarget.current]);
       if (scene && doc !== document) {
         // scrollIntoView can also move the outer editor page across iframe boundaries.
         // Move only the invitation's own scrolling surface.
@@ -106,6 +118,7 @@ export function useStudioPreview(
         const update = () => {
           try {
             const doc = frame.contentDocument;
+            if (doc && prepared.get(doc) === currentTarget.current) return;
             if (doc?.head && (isTemplateDocument(doc.URL, location.origin) || frame.hasAttribute("srcdoc")))
               decorate(doc);
           } catch {
@@ -117,15 +130,54 @@ export function useStudioPreview(
                 const doc = frame.contentDocument;
                 if (
                   !doc ||
-                  doc.readyState !== "complete" ||
+                  !visible() ||
+                  prepared.get(doc) === currentTarget.current ||
+                  (doc.readyState !== "complete" &&
+                    doc.documentElement.dataset.fotihaInitialized !== "true") ||
                   !(
                     isTemplateDocument(doc.URL, location.origin) ||
                     frame.hasAttribute("srcdoc")
                   )
                 )
                   return;
+                if (doc.documentElement.hasAttribute("data-awaiting-data")) return;
+                if (!openingReady.current.has(doc)) {
+                  if (preparing.has(doc)) return;
+                  preparing.add(doc);
+                  root.dataset.previewReady = "false";
+                  // Use the same opening artwork/font gate as the standalone
+                  // preview. Distant media never blocks the invitation opening.
+                  cleanups.push(prepareTemplateOpening(doc, () => {
+                    openingReady.current.add(doc);
+                    if (frame.contentDocument !== doc) return;
+                    root.dataset.previewReady = "true";
+                    update();
+                  }));
+                  return;
+                }
+                root.dataset.previewReady = "true";
+                // Ready and load can arrive far apart when distant media is slow.
+                // Prepare once so a late load never resets the visitor's scroll.
+                prepared.set(doc, currentTarget.current);
                 prepare(doc);
-                timers.push(setTimeout(() => prepare(doc), 1400));
+                const followUp = setTimeout(() => prepare(doc), 1400);
+                timers.push(followUp);
+                // Allow source opening transitions to settle, but stop following
+                // the editor target as soon as the visitor takes control.
+                const stopFollowing = () => clearTimeout(followUp);
+                const interactions = [
+                  "wheel", "touchstart", "pointerdown", "keydown",
+                ];
+                interactions.forEach((type) =>
+                  doc.addEventListener(type, stopFollowing, {
+                    passive: true, capture: true,
+                  }),
+                );
+                cleanups.push(() => {
+                  interactions.forEach((type) =>
+                    doc.removeEventListener(type, stopFollowing, true),
+                  );
+                });
               } catch {
                 /* Unsupported preview frames remain fully interactive. */
               }
@@ -133,20 +185,43 @@ export function useStudioPreview(
           );
         };
         frame.addEventListener("load", update);
+        frame.addEventListener(TEMPLATE_READY_EVENT, update);
+        updates.add(update);
         update();
-        cleanups.push(() => frame.removeEventListener("load", update));
+        cleanups.push(() => {
+          frame.removeEventListener("load", update);
+          frame.removeEventListener(TEMPLATE_READY_EVENT, update);
+        });
       });
     }
     attach();
+    synchronize.current = () => updates.forEach((update) => update());
+    // Source initialization and opening both need the invitation's own viewport.
+    const resizeObserver = new ResizeObserver(() => {
+      if (visible()) updates.forEach((update) => update());
+    });
+    resizeObserver.observe(root);
     // Native renderers use the same explicit invitation-opening controls.
     const nativeOpener = root.querySelector<HTMLElement>(openerSelector);
     if (nativeOpener && !root.querySelector("iframe")) nativeOpener.click();
     const observer = new MutationObserver(attach);
     observer.observe(root, { childList: true, subtree: true });
+    const visibilityObserver = new MutationObserver(() => {
+      if (visible()) updates.forEach((update) => update());
+    });
+    if (root.parentElement) visibilityObserver.observe(root.parentElement, {
+      attributes: true, attributeFilter: ["class", "inert", "aria-hidden"],
+    });
     return () => {
+      synchronize.current = null;
+      visibilityObserver.disconnect();
+      resizeObserver.disconnect();
       observer.disconnect();
       timers.forEach(clearTimeout);
       cleanups.forEach((cleanup) => cleanup());
     };
-  }, [host, templateId, target]);
+  }, [host, templateId]);
+  // Section changes only move the existing preview. Keep its image lookahead
+  // and opening readiness subscriptions alive for the document's lifetime.
+  useEffect(() => { synchronize.current?.(); }, [target]);
 }
